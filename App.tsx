@@ -1,6 +1,7 @@
 import React, { useState, useCallback, useEffect } from 'react';
 import { Screen, User, Service, Conversation, Message, ServiceRequest, Provider } from './types';
 import { registerServiceWorker } from './utils/notification';
+import { getPathForScreen, parseLocationPath, getTitleForScreen } from './utils/routing';
 
 import LandingScreen from './screens/LandingScreen';
 import LoginScreen from './screens/LoginScreen';
@@ -40,7 +41,10 @@ import SidebarDrawer from './components/SidebarDrawer';
 // import FloatingWhatsApp from './components/FloatingWhatsApp'; // Disabled for now, to be implemented later
 
 const App: React.FC = () => {
-  const [currentScreen, setCurrentScreen] = useState<Screen>(Screen.Landing);
+  const initialRoute = parseLocationPath(window.location.pathname, window.location.search);
+
+  const [currentScreen, setCurrentScreen] = useState<Screen>(initialRoute.screen);
+  const [pendingServiceId, setPendingServiceId] = useState<string | null>(initialRoute.serviceId || null);
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [selectedService, setSelectedService] = useState<Service | null>(null);
   const [conversations, setConversations] = useState<Conversation[]>([]);
@@ -56,10 +60,14 @@ const App: React.FC = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const [selectedCategory, setSelectedCategory] = useState<string>('Tous');
-  const [searchTerm, setSearchTerm] = useState<string>('');
+  const [selectedCategory, setSelectedCategory] = useState<string>(initialRoute.category || 'Tous');
+  const [searchTerm, setSearchTerm] = useState<string>(initialRoute.searchQuery || '');
 
-  const navigateTo = useCallback((screen: Screen, addToHistory = true) => {
+  const navigateTo = useCallback((
+    screen: Screen,
+    addToHistory = true,
+    routeOptions?: { serviceId?: string; category?: string }
+  ) => {
     console.log('App: navigateTo called with screen:', screen);
     setError(null);
     if (screen === Screen.Login) {
@@ -70,43 +78,94 @@ const App: React.FC = () => {
       setAuthModal('signup');
       return;
     }
+    if (!currentUser && (screen === Screen.Offer || screen === Screen.RequestService)) {
+      setAuthModal('signup');
+      return;
+    }
     setCurrentScreen(screen);
     if (addToHistory) {
-      window.history.pushState({ screen }, '', '');
+      const path = getPathForScreen(screen, routeOptions);
+      window.history.pushState({ screen, serviceId: routeOptions?.serviceId, category: routeOptions?.category }, '', path);
     }
-  }, []);
+  }, [currentUser]);
 
   useEffect(() => {
-    // Handle back button
+    // Handle browser back/forward buttons
     const handlePopState = (event: PopStateEvent) => {
-      if (event.state && event.state.screen) {
-        setCurrentScreen(event.state.screen);
-      } else {
-        // Fallback or initial state
-        setCurrentScreen(Screen.Landing);
+      const parsed = parseLocationPath(window.location.pathname, window.location.search);
+      const targetScreen = event.state?.screen !== undefined ? event.state.screen : parsed.screen;
+      const targetServiceId = event.state?.serviceId || parsed.serviceId;
+      const targetCategory = event.state?.category || parsed.category;
+
+      if (targetCategory) {
+        setSelectedCategory(targetCategory);
+      } else if (targetScreen === Screen.Find) {
+        setSelectedCategory('Tous');
       }
+
+      if (targetScreen === Screen.ServiceDetail && targetServiceId) {
+        setPendingServiceId(targetServiceId);
+      }
+
+      setCurrentScreen(targetScreen);
     };
 
     window.addEventListener('popstate', handlePopState);
 
-    // Set initial state
-    window.history.replaceState({ screen: Screen.Landing }, '', '');
+    // Replace initial state without erasing the current URL
+    const currentPath = window.location.pathname + window.location.search;
+    window.history.replaceState(
+      { screen: initialRoute.screen, serviceId: initialRoute.serviceId, category: initialRoute.category },
+      '',
+      currentPath || '/'
+    );
 
     registerServiceWorker(); // Register Service Worker
 
     return () => {
       window.removeEventListener('popstate', handlePopState);
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Resolve deep-linked service URL (/offres/:id) once services are loaded
+  useEffect(() => {
+    if (!pendingServiceId || services.length === 0) return;
+
+    const matched = services.find((s) => String(s.id) === String(pendingServiceId));
+    if (matched) {
+      setSelectedService(matched);
+      setCurrentScreen(Screen.ServiceDetail);
+    } else {
+      setCurrentScreen(Screen.Find);
+      window.history.replaceState({ screen: Screen.Find }, '', '/offres');
+    }
+    setPendingServiceId(null);
+  }, [pendingServiceId, services]);
+
+  // Keep browser document.title in sync with the active screen
+  useEffect(() => {
+    document.title = getTitleForScreen(currentScreen, {
+      service: selectedService,
+      category: selectedCategory,
+      city: filterLocation?.city,
+    });
+  }, [currentScreen, selectedService, selectedCategory, filterLocation]);
 
   const handleCategorySelect = useCallback((category: string) => {
     setSelectedCategory(category);
     if (currentUser?.role === 'provider') {
       navigateTo(Screen.ProviderDashboard);
     } else {
-      navigateTo(Screen.Find);
+      navigateTo(Screen.Find, true, { category });
     }
   }, [navigateTo, currentUser]);
+
+  const handleQuickSearchFromLanding = useCallback((query: string) => {
+    setSearchTerm(query);
+    setSelectedCategory('Tous');
+    navigateTo(Screen.Find);
+  }, [navigateTo]);
 
   // Helper function for authenticated fetches
   const fetchWithAuth = useCallback(async (url: string, options?: RequestInit) => {
@@ -452,7 +511,7 @@ const App: React.FC = () => {
 
   const handleSelectService = useCallback((service: Service) => {
     setSelectedService(service);
-    navigateTo(Screen.ServiceDetail);
+    navigateTo(Screen.ServiceDetail, true, { serviceId: service.id });
   }, [navigateTo]);
 
   const handleSelectConversation = useCallback(async (conversation: Conversation) => {
@@ -605,7 +664,15 @@ const App: React.FC = () => {
 
     switch (currentScreen) {
       case Screen.Landing:
-        return <LandingScreen navigateTo={navigateTo} />;
+        return (
+          <LandingScreen
+            navigateTo={navigateTo}
+            services={services}
+            onSelectService={handleSelectService}
+            onSelectCategory={handleCategorySelect}
+            onQuickSearch={handleQuickSearchFromLanding}
+          />
+        );
       case Screen.Login:
         return <LoginScreen navigateTo={navigateTo} onLogin={handleLogin} error={error} isLoading={isLoading} />;
       case Screen.SignUp:
@@ -629,7 +696,17 @@ const App: React.FC = () => {
       case Screen.Legal:
         return <LegalScreen navigateTo={navigateTo} user={currentUser} />;
       case Screen.ServiceDetail:
-        if (!selectedService) { navigateTo(Screen.Find); return null; }
+        if (!selectedService) {
+          if (pendingServiceId || isLoading) {
+            return (
+              <div className="flex items-center justify-center h-full">
+                <p className="text-lg text-gray-500">Chargement de l'annonce...</p>
+              </div>
+            );
+          }
+          navigateTo(Screen.Find);
+          return null;
+        }
         return <ServiceDetailScreen service={selectedService} navigateTo={navigateTo} onStartConversation={handleStartConversation} user={currentUser} />;
       case Screen.Messages:
         if (!currentUser) { navigateTo(Screen.Find); setAuthModal('login'); return null; }
@@ -663,7 +740,15 @@ const App: React.FC = () => {
       case Screen.Dashboard:
         return <DashboardScreen navigateTo={navigateTo} onLogout={handleLogout} />;
       default:
-        return <LandingScreen navigateTo={navigateTo} />;
+        return (
+          <LandingScreen
+            navigateTo={navigateTo}
+            services={services}
+            onSelectService={handleSelectService}
+            onSelectCategory={handleCategorySelect}
+            onQuickSearch={handleQuickSearchFromLanding}
+          />
+        );
     }
   };
 
@@ -729,6 +814,7 @@ const App: React.FC = () => {
               navigateTo(Screen.Find);
             }
           }}
+          onLogoClick={() => navigateTo(currentUser ? Screen.Home : Screen.Landing)}
         />
       )}
 

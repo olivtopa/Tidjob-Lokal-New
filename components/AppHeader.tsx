@@ -10,6 +10,7 @@ interface AppHeaderProps {
   searchTerm?: string;
   onSearchChange?: (value: string) => void;
   onSearchFocus?: () => void;
+  onLogoClick?: () => void;
 }
 
 const AppHeader: React.FC<AppHeaderProps> = ({
@@ -19,7 +20,8 @@ const AppHeader: React.FC<AppHeaderProps> = ({
   onOpenMenu,
   searchTerm = '',
   onSearchChange,
-  onSearchFocus
+  onSearchFocus,
+  onLogoClick
 }) => {
   const [showLocationModal, setShowLocationModal] = useState(false);
 
@@ -32,7 +34,10 @@ const AppHeader: React.FC<AppHeaderProps> = ({
       <header className="sticky top-0 z-30 bg-white border-b border-gray-100 shadow-sm px-4 py-3">
         <div className="flex items-center justify-between gap-2 max-w-md mx-auto">
           {/* Logo tidjob */}
-          <div className="flex items-center gap-1.5 cursor-pointer" onClick={() => window.location.reload()}>
+          <div
+            className="flex items-center gap-1.5 cursor-pointer"
+            onClick={() => (onLogoClick ? onLogoClick() : window.location.reload())}
+          >
             <div className="text-[#0E5A3F] flex items-center justify-center">
               <svg className="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />

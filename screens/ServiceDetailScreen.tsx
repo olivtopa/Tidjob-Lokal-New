@@ -11,7 +11,34 @@ interface ServiceDetailScreenProps {
 
 const ServiceDetailScreen: React.FC<ServiceDetailScreenProps> = ({ service, navigateTo, onStartConversation, user }) => {
   const [message, setMessage] = useState('');
+  const [shareFeedback, setShareFeedback] = useState<'idle' | 'copied'>('idle');
   const { title, description, price, provider, category, imageUrl } = service;
+
+  const handleShare = async () => {
+    const shareUrl = `${window.location.origin}/offres/${encodeURIComponent(service.id)}`;
+    const shareText = `${title}${service.city ? ` à ${service.city}` : ''} (${formatPrice(price)}) sur Tidjob Lokal`;
+
+    if (navigator.share) {
+      try {
+        await navigator.share({
+          title: `${title} — Tidjob Lokal`,
+          text: shareText,
+          url: shareUrl,
+        });
+        return;
+      } catch {
+        // User cancelled or share failed; fall through to clipboard
+      }
+    }
+
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      setShareFeedback('copied');
+      setTimeout(() => setShareFeedback('idle'), 2500);
+    } catch {
+      window.prompt('Copiez ce lien pour partager l\'annonce :', shareUrl);
+    }
+  };
 
   const handleSendMessage = (e: React.FormEvent) => {
     e.preventDefault();
@@ -30,11 +57,35 @@ const ServiceDetailScreen: React.FC<ServiceDetailScreenProps> = ({ service, navi
 
   return (
     <div className="bg-gray-100 min-h-full">
-      <header className="p-4 flex items-center">
-        <button onClick={handleBack} className="bg-white border border-gray-200 p-2 rounded-full text-gray-800 hover:bg-gray-50 transition shadow-sm mr-4">
-          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+      <header className="p-4 flex items-center justify-between">
+        <div className="flex items-center min-w-0">
+          <button onClick={handleBack} aria-label="Retour" className="bg-white border border-gray-200 p-2 rounded-full text-gray-800 hover:bg-gray-50 transition shadow-sm mr-3 shrink-0">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+          </button>
+          <span className="text-sm font-semibold text-teal-600 truncate">{category}</span>
+        </div>
+        <button
+          type="button"
+          onClick={handleShare}
+          className="flex items-center gap-1.5 bg-white border border-gray-200 px-3 py-2 rounded-full text-xs font-semibold text-gray-700 hover:bg-teal-50 hover:text-teal-700 hover:border-teal-200 transition shadow-sm shrink-0"
+          aria-label="Partager cette annonce"
+        >
+          {shareFeedback === 'copied' ? (
+            <>
+              <svg className="w-4 h-4 text-teal-600" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+              </svg>
+              <span className="text-teal-700">Lien copié !</span>
+            </>
+          ) : (
+            <>
+              <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
+              </svg>
+              <span>Partager</span>
+            </>
+          )}
         </button>
-        <span className="text-sm font-semibold text-teal-600">{category}</span>
       </header>
 
       <div className="p-4 pb-6">
