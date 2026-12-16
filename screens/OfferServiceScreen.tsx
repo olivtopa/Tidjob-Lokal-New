@@ -116,11 +116,15 @@ const OfferServiceScreen: React.FC<OfferServiceScreenProps> = ({ navigateTo, onP
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">Tarif indicatif (€)</label>
+          <label className="block text-sm font-medium text-gray-700 mb-1">
+            Tarif indicatif (€) <span className="text-xs font-normal text-gray-500">— laissez 0 pour « Sur devis »</span>
+          </label>
           <input
             type="number"
+            min="0"
+            step="0.5"
             className="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-400"
-            placeholder="0"
+            placeholder="Ex: 25 (ou 0 pour Sur devis)"
             value={price}
             onChange={(e) => setPrice(e.target.value)}
             required

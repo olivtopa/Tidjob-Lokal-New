@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
-import { Screen } from '../types';
+import { Screen, User } from '../types';
 
 interface LegalScreenProps {
   navigateTo: (screen: Screen) => void;
+  user?: User | null;
 }
 
-const LegalScreen: React.FC<LegalScreenProps> = ({ navigateTo }) => {
+const LegalScreen: React.FC<LegalScreenProps> = ({ navigateTo, user }) => {
   const [activeTab, setActiveTab] = useState<'mentions' | 'cgu' | 'privacy'>('cgu');
 
   const scrollToSection = (id: string) => {
@@ -19,7 +20,7 @@ const LegalScreen: React.FC<LegalScreenProps> = ({ navigateTo }) => {
     <div className="bg-gray-100 min-h-full flex flex-col">
       <header className="bg-white shadow-sm sticky top-0 z-10">
         <div className="max-w-4xl mx-auto px-4 py-4 flex items-center">
-          <button onClick={() => navigateTo(Screen.Profile)} className="text-gray-600 p-2 rounded-full hover:bg-gray-100 mr-2 transition-colors">
+          <button onClick={() => navigateTo(user ? Screen.Profile : Screen.Find)} className="text-gray-600 p-2 rounded-full hover:bg-gray-100 mr-2 transition-colors" aria-label="Retour">
             <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
           </button>
           <h1 className="text-xl font-bold text-gray-900">Informations Légales</h1>
@@ -61,18 +62,17 @@ const LegalScreen: React.FC<LegalScreenProps> = ({ navigateTo }) => {
               <h3 className="text-lg font-semibold text-gray-900 mt-6 mb-2">Article 1 - L'Éditeur</h3>
               <p>L'édition de l'application Tidjob Lokal est assurée par :</p>
               <ul className="list-disc pl-5 space-y-1">
-                <li><strong>Raison sociale / Nom</strong> : Tidjob Lokal SAS</li>
-                <li><strong>Forme juridique</strong> : SAS (Société par Actions Simplifiée)</li>
-                <li><strong>Capital social</strong> : 1 000 €</li>
-                <li><strong>Adresse</strong> : Paris, France</li>
-                <li><strong>Numéro RCS</strong> : 892 345 678 RCS Paris</li>
-                <li><strong>TVA Intracommunautaire</strong> : FR 89 892345678</li>
-                <li><strong>Directeur de la publication</strong> : L'équipe de publication Tidjob</li>
-                <li><strong>Contact</strong> : contact@tidjob-lokal.com</li>
+                <li><strong>Nom commercial</strong> : Tidjob Lokal</li>
+                <li><strong>Forme juridique</strong> : Entreprise Individuelle (EI)</li>
+                <li><strong>Localisation</strong> : Oissel (76350), France</li>
+                <li><strong>Numéro SIREN</strong> : 527 491 054</li>
+                <li><strong>Contact</strong> : <a href="mailto:contact@tidjob.com" className="text-teal-600 hover:underline">contact@tidjob.com</a></li>
               </ul>
 
-              <h3 className="text-lg font-semibold text-gray-900 mt-6 mb-2">Article 2 - L'Hébergeur</h3>
-              <p>L'hébergement de la partie backend est assuré par <strong>Render</strong> (San Francisco, USA).</p>
+              <h3 className="text-lg font-semibold text-gray-900 mt-6 mb-2">Article 2 - Les Hébergeurs</h3>
+              <p>
+                L'hébergement de l'interface web (frontend) est assuré par <strong>Vercel Inc.</strong> (San Francisco, USA) et l'hébergement du serveur applicatif (backend) est assuré par <strong>Render Services, Inc.</strong> (San Francisco, USA).
+              </p>
 
               <h3 className="text-lg font-semibold text-gray-900 mt-6 mb-2">Article 3 - Accès à l'application</h3>
               <p>L'application est accessible par tout endroit, 7j/7, 24h/24 sauf cas de force majeure ou maintenance. L'Éditeur ne saurait être tenu responsable en cas de modification, interruption ou suspension de l'application.</p>
@@ -135,13 +135,14 @@ const LegalScreen: React.FC<LegalScreenProps> = ({ navigateTo }) => {
               <p><strong>Tidjob Lokal</strong> traite vos données personnelles conformément au RGPD.</p>
 
               <h3 className="text-lg font-semibold text-gray-900 mt-6 mb-2">1. Responsable du Traitement</h3>
-              <p>Tidjob Lokal SAS, Paris, France, contact@tidjob-lokal.com.</p>
+              <p>Tidjob Lokal (Entreprise Individuelle, SIREN 527 491 054), Oissel, France — contact : <a href="mailto:contact@tidjob.com" className="text-teal-600 hover:underline">contact@tidjob.com</a>.</p>
 
               <h3 className="text-lg font-semibold text-gray-900 mt-6 mb-2">2. Données Collectées</h3>
               <ul className="list-disc pl-5 space-y-1">
-                <li>Identification : Nom, prénom.</li>
+                <li>Identification : Nom, prénom, photo de profil.</li>
                 <li>Contact : Email.</li>
-                <li>Profil : Rôle, mot de passe (crypté).</li>
+                <li>Localisation : Ville, code postal, département.</li>
+                <li>Profil : Rôle, mot de passe (haché).</li>
                 <li>Technique : IP, logs.</li>
                 <li>Contenu : Annonces, messages.</li>
               </ul>
@@ -159,7 +160,7 @@ const LegalScreen: React.FC<LegalScreenProps> = ({ navigateTo }) => {
               <p>Durée d'activité du compte. Suppression/anonymisation à la clôture (sauf obligations légales).</p>
 
               <h3 className="text-lg font-semibold text-gray-900 mt-6 mb-2">7. Vos Droits</h3>
-              <p>Accès, rectification, effacement, limitation, portabilité, opposition. Contact : contact@tidjob-lokal.com.</p>
+              <p>Accès, rectification, effacement, limitation, portabilité, opposition. Contact : <a href="mailto:contact@tidjob.com" className="text-teal-600 hover:underline">contact@tidjob.com</a>.</p>
 
               <h3 className="text-lg font-semibold text-gray-900 mt-6 mb-2">8. Sécurité</h3>
               <p>Mesures techniques (HTTPS, hachage) pour protéger vos données.</p>

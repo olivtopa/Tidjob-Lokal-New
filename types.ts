@@ -93,5 +93,6 @@ export interface ServiceRequest {
   city?: string;
   department?: string;
   postedAt: string;
+  createdAt?: string;
   client: User;
 }

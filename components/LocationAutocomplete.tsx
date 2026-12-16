@@ -20,16 +20,29 @@ interface Location {
 
 interface LocationAutocompleteProps {
     onSelect: (location: Location) => void;
+    onClear?: () => void;
     initialValue?: string; // e.g. "Pointe-à-Pitre (97110)"
+    value?: string; // Optional controlled display value
     placeholder?: string;
     className?: string;
 }
 
-const LocationAutocomplete: React.FC<LocationAutocompleteProps> = ({ onSelect, initialValue = '', placeholder = "Ville ou Code postal...", className }) => {
-    const [query, setQuery] = useState(initialValue);
+const LocationAutocomplete: React.FC<LocationAutocompleteProps> = ({ onSelect, onClear, initialValue = '', value, placeholder = "Ville ou Code postal...", className }) => {
+    const [query, setQuery] = useState(value !== undefined ? value : initialValue);
     const [suggestions, setSuggestions] = useState<City[]>([]);
     const [isOpen, setIsOpen] = useState(false);
     const wrapperRef = useRef<HTMLDivElement>(null);
+    const lastSelectedRef = useRef<string>(value !== undefined ? value : initialValue);
+
+    // Sync internal query when controlled value changes from parent (e.g., reset or header selection)
+    useEffect(() => {
+        if (value !== undefined && value !== lastSelectedRef.current) {
+            setQuery(value);
+            lastSelectedRef.current = value;
+            setIsOpen(false);
+            setSuggestions([]);
+        }
+    }, [value]);
 
     // Close suggestions on click outside
     useEffect(() => {
@@ -43,7 +56,8 @@ const LocationAutocomplete: React.FC<LocationAutocompleteProps> = ({ onSelect, i
     }, [wrapperRef]);
 
     useEffect(() => {
-        // If query is exactly initialValue, don't search (avoid popup on edit load)
+        // Don't re-search if query matches the already selected or initial value
+        if (query === lastSelectedRef.current && query !== '') return;
         if (query === initialValue && initialValue !== '') return;
 
         if (query.length < 3) {
@@ -54,7 +68,7 @@ const LocationAutocomplete: React.FC<LocationAutocompleteProps> = ({ onSelect, i
         const timer = setTimeout(async () => {
             try {
                 // Query API Geo for communes. Boost population
-                const response = await fetch(`https://geo.api.gouv.fr/communes?nom=${query}&fields=nom,code,codesPostaux,codeDepartement,departement&boost=population&limit=5`);
+                const response = await fetch(`https://geo.api.gouv.fr/communes?nom=${encodeURIComponent(query)}&fields=nom,code,codesPostaux,codeDepartement,departement&boost=population&limit=5`);
                 if (response.ok) {
                     const data = await response.json();
                     setSuggestions(data);
@@ -75,6 +89,7 @@ const LocationAutocomplete: React.FC<LocationAutocompleteProps> = ({ onSelect, i
 
         // Format display string
         const displayString = `${city.nom} (${zipCode})`;
+        lastSelectedRef.current = displayString;
         setQuery(displayString);
         setIsOpen(false);
 
@@ -86,18 +101,44 @@ const LocationAutocomplete: React.FC<LocationAutocompleteProps> = ({ onSelect, i
         });
     };
 
+    const handleClear = () => {
+        lastSelectedRef.current = '';
+        setQuery('');
+        setSuggestions([]);
+        setIsOpen(false);
+        if (onClear) {
+            onClear();
+        }
+    };
+
     return (
-        <div ref={wrapperRef} className={`relative ${className}`}>
+        <div ref={wrapperRef} className={`relative ${className || ''}`}>
             <div className="relative">
                 <input
                     type="text"
                     value={query}
-                    onChange={(e) => setQuery(e.target.value)}
+                    onChange={(e) => {
+                        const nextVal = e.target.value;
+                        setQuery(nextVal);
+                        if (nextVal === '' && onClear) {
+                            lastSelectedRef.current = '';
+                            onClear();
+                        }
+                    }}
                     placeholder={placeholder}
-                    className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-400 text-gray-900"
+                    className="w-full px-4 py-3 pr-10 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-400 text-gray-900"
                     autoComplete="off"
                 />
-                {/* Optional: Add a location icon here */}
+                {query && onClear && (
+                    <button
+                        type="button"
+                        onClick={handleClear}
+                        aria-label="Effacer la localisation"
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 p-1 text-sm"
+                    >
+                        ✕
+                    </button>
+                )}
             </div>
 
             {isOpen && suggestions.length > 0 && (

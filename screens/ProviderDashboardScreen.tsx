@@ -2,6 +2,13 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { Screen, ServiceRequest, User } from '../types';
 import { SERVICE_CATEGORIES } from '../constants';
 import LocationAutocomplete from '../components/LocationAutocomplete';
+import { formatPrice, formatRelativeDate, normalizeText } from '../utils/formatters';
+
+interface LocationFilter {
+  city: string;
+  zipCode: string;
+  department: string;
+}
 
 interface ProviderDashboardScreenProps {
   serviceRequests: ServiceRequest[];
@@ -9,6 +16,8 @@ interface ProviderDashboardScreenProps {
   onRespond: (request: ServiceRequest, initialMessage: string) => void;
   initialCategory?: string;
   user?: User | null;
+  filterLocation?: LocationFilter | null;
+  onLocationChange?: (loc: LocationFilter | null) => void;
 }
 
 const RequestCard: React.FC<{ request: ServiceRequest; onRespond: (request: ServiceRequest, initialMessage: string) => void }> = ({ request, onRespond }) => {
@@ -40,7 +49,16 @@ const RequestCard: React.FC<{ request: ServiceRequest; onRespond: (request: Serv
           <img src={request.client.avatarUrl} alt={request.client.name} className="w-8 h-8 rounded-full object-cover" />
           <span className="ml-2 text-sm font-medium text-gray-700">{request.client.name}</span>
         </div>
-        <span className="text-xs text-gray-400">{request.createdAt}</span>
+        <div className="flex items-center gap-2">
+          {request.budget !== undefined && request.budget > 0 && (
+            <span className="text-xs font-bold text-teal-700 bg-teal-50 px-2 py-0.5 rounded-md">
+              Budget : {formatPrice(request.budget)}
+            </span>
+          )}
+          <span className="text-xs text-gray-400">
+            {formatRelativeDate(request.createdAt || request.postedAt)}
+          </span>
+        </div>
       </div>
       <button
         onClick={() => onRespond(request, "Bonjour, je suis intéressé par votre demande.")}
@@ -51,14 +69,30 @@ const RequestCard: React.FC<{ request: ServiceRequest; onRespond: (request: Serv
   );
 };
 
-const ProviderDashboardScreen: React.FC<ProviderDashboardScreenProps> = ({ serviceRequests, navigateTo, onRespond, initialCategory, user }) => {
+const ProviderDashboardScreen: React.FC<ProviderDashboardScreenProps> = ({
+  serviceRequests,
+  navigateTo,
+  onRespond,
+  initialCategory,
+  user,
+  filterLocation: propFilterLocation,
+  onLocationChange
+}) => {
   const [selectedCategory, setSelectedCategory] = useState(initialCategory || 'Tous');
-  const [filterLocation, setFilterLocation] = useState<{ city: string, zipCode: string, department: string } | null>(() => {
+  const [internalFilterLocation, setInternalFilterLocation] = useState<LocationFilter | null>(() => {
     if (user?.city && user?.zipCode && user?.department) {
       return { city: user.city, zipCode: user.zipCode, department: user.department };
     }
     return null;
   });
+  const filterLocation = propFilterLocation !== undefined ? propFilterLocation : internalFilterLocation;
+  const setFilterLocation = (loc: LocationFilter | null) => {
+    if (onLocationChange) {
+      onLocationChange(loc);
+    } else {
+      setInternalFilterLocation(loc);
+    }
+  };
 
   // Update local state if prop changes (e.g. navigation from home)
   useEffect(() => {
@@ -70,9 +104,10 @@ const ProviderDashboardScreen: React.FC<ProviderDashboardScreenProps> = ({ servi
     let matchesLocation = true;
     if (filterLocation) {
       if (req.city) {
-        matchesLocation = req.city.toLowerCase() === filterLocation.city.toLowerCase();
+        matchesLocation = normalizeText(req.city) === normalizeText(filterLocation.city);
       } else if (req.department) {
-        matchesLocation = req.department.includes(filterLocation.department) || filterLocation.department.includes(req.department);
+        matchesLocation = normalizeText(req.department).includes(normalizeText(filterLocation.department)) ||
+          normalizeText(filterLocation.department).includes(normalizeText(req.department));
       } else {
         matchesLocation = false;
       }
@@ -102,7 +137,9 @@ const ProviderDashboardScreen: React.FC<ProviderDashboardScreenProps> = ({ servi
       {/* Location Filter */}
       <div className="mb-4 relative z-20">
         <LocationAutocomplete
+          value={filterLocation ? `${filterLocation.city} (${filterLocation.zipCode})` : ''}
           onSelect={(loc) => setFilterLocation(loc)}
+          onClear={() => setFilterLocation(null)}
           placeholder="Filtrer par ville..."
         />
         {filterLocation && (

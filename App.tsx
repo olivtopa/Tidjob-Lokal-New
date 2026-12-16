@@ -618,7 +618,7 @@ const App: React.FC = () => {
         if (!currentUser) { navigateTo(Screen.Find); setAuthModal('login'); return null; }
         return <HomeScreen navigateTo={navigateTo} user={currentUser} providers={providers} services={services} onSelectService={handleSelectService} onSelectCategory={handleCategorySelect} filterLocation={filterLocation} />;
       case Screen.Find:
-        return <FindServiceScreen services={services} navigateTo={navigateTo} onSelectService={handleSelectService} initialCategory={selectedCategory} user={currentUser} searchTerm={searchTerm} onSearchChange={setSearchTerm} />;
+        return <FindServiceScreen services={services} navigateTo={navigateTo} onSelectService={handleSelectService} initialCategory={selectedCategory} user={currentUser} searchTerm={searchTerm} onSearchChange={setSearchTerm} filterLocation={filterLocation} onLocationChange={setFilterLocation} />;
       case Screen.Offer:
         if (!currentUser) { navigateTo(Screen.Find); setAuthModal('signup'); return null; }
         return <OfferServiceScreen navigateTo={navigateTo} onPublishService={handlePublishService} />;
@@ -627,7 +627,7 @@ const App: React.FC = () => {
         const profileUnreadCount = conversations.filter(c => c.unread).length;
         return <ProfileScreen user={currentUser} onLogout={handleLogout} navigateTo={navigateTo} unreadCount={profileUnreadCount} />;
       case Screen.Legal:
-        return <LegalScreen navigateTo={navigateTo} />;
+        return <LegalScreen navigateTo={navigateTo} user={currentUser} />;
       case Screen.ServiceDetail:
         if (!selectedService) { navigateTo(Screen.Find); return null; }
         return <ServiceDetailScreen service={selectedService} navigateTo={navigateTo} onStartConversation={handleStartConversation} user={currentUser} />;
@@ -639,7 +639,7 @@ const App: React.FC = () => {
         return <ChatScreen conversation={selectedConversation} currentUser={currentUser} navigateTo={navigateTo} onSendMessage={handleSendMessage} />;
       case Screen.ProviderDashboard:
         // Now unified as general "Requests View" for everyone
-        return <ProviderDashboardScreen serviceRequests={serviceRequests} navigateTo={navigateTo} onRespond={handleRespondToRequest} initialCategory={selectedCategory} user={currentUser} />;
+        return <ProviderDashboardScreen serviceRequests={serviceRequests} navigateTo={navigateTo} onRespond={handleRespondToRequest} initialCategory={selectedCategory} user={currentUser} filterLocation={filterLocation} onLocationChange={setFilterLocation} />;
       case Screen.ProviderHome:
         // No longer used, redirecting to Home if somehow reached
         if (!currentUser) { navigateTo(Screen.Find); setAuthModal('login'); return null; }

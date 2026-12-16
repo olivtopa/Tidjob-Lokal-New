@@ -10,15 +10,11 @@ Ces dernières sont accessibles sur l'application à la rubrique « Mentions Lé
 
 L'édition de l'application Tidjob Lokal est assurée par :
 
-*   **Raison sociale / Nom** : [Nom de votre Entreprise ou Entrepreneur Individuel]
-*   **Forme juridique** : [Vérifier le statut : SAS, SARL, Auto-entrepreneur, etc.]
-*   **Capital social** : [Montant du capital] euros (si applicable)
-*   **Adresse du siège social** : [Adresse complète]
-*   **Numéro RCS** : [Numéro d'immatriculation au RCS]
-*   **Numéro de TVA Intracommunautaire** : [Numéro de TVA]
-*   **Directeur de la publication** : [Nom du directeur de publication]
-*   **Adresse e-mail** : [Adresse email de contact]
-*   **Numéro de téléphone** : [Numéro de téléphone]
+*   **Nom commercial** : Tidjob Lokal
+*   **Forme juridique** : Entreprise Individuelle (EI)
+*   **Localisation** : Oissel (76350), France
+*   **Numéro SIREN** : 527 491 054
+*   **Adresse e-mail** : contact@tidjob.com
 
 ## Article 2 - L'Hébergeur
 

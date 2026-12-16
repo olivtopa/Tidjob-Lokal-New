@@ -3,6 +3,13 @@ import { Screen, Service, User } from '../types';
 import { SERVICE_CATEGORIES } from '../constants';
 import SearchIcon from '../components/icons/SearchIcon';
 import LocationAutocomplete from '../components/LocationAutocomplete';
+import { normalizeText, formatPrice } from '../utils/formatters';
+
+interface LocationFilter {
+  city: string;
+  zipCode: string;
+  department: string;
+}
 
 interface FindServiceScreenProps {
   services: Service[];
@@ -12,13 +19,26 @@ interface FindServiceScreenProps {
   user?: User | null;
   searchTerm?: string;
   onSearchChange?: (val: string) => void;
+  filterLocation?: LocationFilter | null;
+  onLocationChange?: (loc: LocationFilter | null) => void;
 }
 
 const ServiceCard: React.FC<{ service: Service; onSelect: (service: Service) => void; }> = ({ service, onSelect }) => {
   const [isExpanded, setIsExpanded] = React.useState(false);
 
   return (
-    <div className="bg-white rounded-2xl shadow-lg overflow-hidden mb-4">
+    <div
+      onClick={() => onSelect(service)}
+      role="button"
+      tabIndex={0}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          onSelect(service);
+        }
+      }}
+      className="bg-white rounded-2xl shadow-lg overflow-hidden mb-4 cursor-pointer hover:shadow-xl transition-shadow"
+    >
 
       <div className="p-4">
         <p className="text-sm font-semibold text-teal-600">{service.category}</p>
@@ -40,20 +60,25 @@ const ServiceCard: React.FC<{ service: Service; onSelect: (service: Service) => 
             </button>
           )}
         </div>
-        <div className="flex items-center justify-between mt-4">
-          <div className="flex items-center">
-            <img src={service.provider.avatarUrl} alt={service.provider.name} className="w-8 h-8 rounded-full object-cover" />
-            <span className="ml-2 text-sm font-medium text-gray-700">{service.provider.name}</span>
+        <div className="flex items-center justify-between mt-4 gap-2">
+          <div className="flex items-center min-w-0">
+            <img src={service.provider.avatarUrl} alt={service.provider.name} className="w-8 h-8 rounded-full object-cover shrink-0" />
+            <span className="ml-2 text-sm font-medium text-gray-700 truncate">{service.provider.name}</span>
           </div>
-          {service.price !== undefined && (
-            <span className="text-lg font-bold text-gray-900">{service.price} €</span>
-          )}
-          <button
-            onClick={() => onSelect(service)}
-            className="bg-teal-500 text-white font-bold py-2 px-5 rounded-lg transition-colors hover:bg-teal-600 text-sm"
-          >
-            Contacter
-          </button>
+          <div className="flex items-center gap-3 shrink-0">
+            <span className={`font-bold ${service.price && service.price > 0 ? 'text-lg text-gray-900' : 'text-sm text-teal-700 bg-teal-50 px-2.5 py-1 rounded-lg'}`}>
+              {formatPrice(service.price)}
+            </span>
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                onSelect(service);
+              }}
+              className="bg-teal-500 text-white font-bold py-2 px-4 rounded-lg transition-colors hover:bg-teal-600 text-sm"
+            >
+              Voir
+            </button>
+          </div>
         </div>
       </div>
     </div>
@@ -68,7 +93,9 @@ const FindServiceScreen: React.FC<FindServiceScreenProps> = ({
   initialCategory,
   user,
   searchTerm: propSearchTerm,
-  onSearchChange
+  onSearchChange,
+  filterLocation: propFilterLocation,
+  onLocationChange
 }) => {
   const [internalSearchTerm, setInternalSearchTerm] = useState('');
   const searchTerm = propSearchTerm !== undefined ? propSearchTerm : internalSearchTerm;
@@ -81,13 +108,21 @@ const FindServiceScreen: React.FC<FindServiceScreenProps> = ({
   };
   const [selectedCategory, setSelectedCategory] = useState<string>(initialCategory || 'Tous');
 
-  // Location Filter State
-  const [filterLocation, setFilterLocation] = useState<{ city: string, zipCode: string, department: string } | null>(() => {
+  // Location Filter State (synchronized with AppHeader when props are provided)
+  const [internalFilterLocation, setInternalFilterLocation] = useState<LocationFilter | null>(() => {
     if (user?.city && user?.zipCode && user?.department) {
       return { city: user.city, zipCode: user.zipCode, department: user.department };
     }
     return null;
   });
+  const filterLocation = propFilterLocation !== undefined ? propFilterLocation : internalFilterLocation;
+  const setFilterLocation = (loc: LocationFilter | null) => {
+    if (onLocationChange) {
+      onLocationChange(loc);
+    } else {
+      setInternalFilterLocation(loc);
+    }
+  };
 
   useEffect(() => {
     setSelectedCategory(initialCategory || 'Tous');
@@ -100,28 +135,25 @@ const FindServiceScreen: React.FC<FindServiceScreenProps> = ({
   }, [services]);
 
   const filteredServices = useMemo(() => {
+    const normalizedQuery = normalizeText(searchTerm.trim());
+
     return services.filter(service => {
       const matchesCategory = selectedCategory === 'Tous' || service.category === selectedCategory;
-      const matchesSearch = searchTerm === '' ||
-        service.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        service.description.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        service.provider.name.toLowerCase().includes(searchTerm.toLowerCase());
+      const matchesSearch = normalizedQuery === '' ||
+        normalizeText(service.title).includes(normalizedQuery) ||
+        normalizeText(service.description).includes(normalizedQuery) ||
+        normalizeText(service.category).includes(normalizedQuery) ||
+        normalizeText(service.provider.name).includes(normalizedQuery) ||
+        (service.city ? normalizeText(service.city).includes(normalizedQuery) : false);
 
       let matchesLocation = true;
       if (filterLocation) {
-        // Filter logic: Match City OR Department
-        // If a city is selected, we ideally match exact city OR zip. 
-        // If only department is used (rare in this autocomplete but possible if we handled it), we match department.
-        // Let's implement robust matching:
-        // 1. If service has no location, it might be hidden or shown depending on preference. Let's show it or hide it? 
-        //    For now, if filtering by location, hide services without location OR mismatch.
         if (service.city) {
-          matchesLocation = service.city.toLowerCase() === filterLocation.city.toLowerCase();
+          matchesLocation = normalizeText(service.city) === normalizeText(filterLocation.city);
         } else if (service.department) {
-          // Fallback to department match if service has no city
-          matchesLocation = service.department.includes(filterLocation.department) || filterLocation.department.includes(service.department);
+          matchesLocation = normalizeText(service.department).includes(normalizeText(filterLocation.department)) ||
+            normalizeText(filterLocation.department).includes(normalizeText(service.department));
         } else {
-          // Service has no location data -> exclude if filter is active
           matchesLocation = false;
         }
       }
@@ -149,7 +181,9 @@ const FindServiceScreen: React.FC<FindServiceScreenProps> = ({
         {/* Location Filter */}
         <div className="relative z-20">
           <LocationAutocomplete
+            value={filterLocation ? `${filterLocation.city} (${filterLocation.zipCode})` : ''}
             onSelect={(loc) => setFilterLocation(loc)}
+            onClear={() => setFilterLocation(null)}
             placeholder="Filtrer par ville..."
           />
           {filterLocation && (
@@ -181,12 +215,57 @@ const FindServiceScreen: React.FC<FindServiceScreenProps> = ({
         </div>
       </div>
 
-      <div>
+      <div className="flex items-center justify-between mb-3 px-1">
+        <p className="text-xs font-medium text-gray-500">
+          {filteredServices.length} {filteredServices.length > 1 ? 'offres disponibles' : 'offre disponible'}
+          {filterLocation ? ` à ${filterLocation.city}` : ''}
+        </p>
+        {(selectedCategory !== 'Tous' || filterLocation || searchTerm.trim() !== '') && (
+          <button
+            onClick={() => {
+              setSelectedCategory('Tous');
+              setFilterLocation(null);
+              handleSearchChange('');
+            }}
+            className="text-xs text-teal-600 font-semibold hover:underline"
+          >
+            Réinitialiser
+          </button>
+        )}
+      </div>
 
+      <div>
         {filteredServices.length > 0 ? (
           filteredServices.map(service => <ServiceCard key={service.id} service={service} onSelect={onSelectService} />)
         ) : (
-          <p className="text-center text-gray-500 mt-8">Aucun service ne correspond à votre recherche.</p>
+          <div className="bg-white rounded-2xl p-6 text-center shadow-sm mt-4">
+            <p className="text-gray-800 font-semibold">Aucun service ne correspond à votre recherche</p>
+            <p className="text-gray-500 text-sm mt-1">
+              {filterLocation
+                ? `Aucune offre trouvée à ${filterLocation.city} pour le moment.`
+                : 'Essayez un autre mot-clé ou élargissez vos critères.'}
+            </p>
+            <div className="flex flex-col sm:flex-row gap-2 justify-center mt-4">
+              {(selectedCategory !== 'Tous' || filterLocation || searchTerm.trim() !== '') && (
+                <button
+                  onClick={() => {
+                    setSelectedCategory('Tous');
+                    setFilterLocation(null);
+                    handleSearchChange('');
+                  }}
+                  className="px-4 py-2 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 text-sm font-semibold transition-colors"
+                >
+                  Réinitialiser les filtres
+                </button>
+              )}
+              <button
+                onClick={() => navigateTo(Screen.RequestService)}
+                className="px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold transition-colors"
+              >
+                Publier une demande
+              </button>
+            </div>
+          </div>
         )}
       </div>
 

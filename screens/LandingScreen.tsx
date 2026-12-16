@@ -40,11 +40,7 @@ const LandingScreen: React.FC<LandingScreenProps> = ({ navigateTo }) => {
           Déjà membre ?{' '}<button onClick={() => navigateTo(Screen.Login)} className="text-teal-400 hover:underline font-bold">Se connecter</button>{' '}ou{' '}<button onClick={() => navigateTo(Screen.SignUp)} className="text-teal-400 hover:underline font-bold">S'inscrire</button>
         </div>
       </div>
-      <div
-        className="absolute inset-0 bg-cover bg-center opacity-30"
-        style={{ backgroundImage: "url('https://picsum.photos/seed/community/800/1200')" }}
-      ></div>
-      <div className="absolute inset-0 bg-gradient-to-t from-gray-900 via-gray-900/80 to-transparent"></div>
+      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-teal-900/50 via-gray-900 to-gray-950"></div>
     </div>
   );
 };
