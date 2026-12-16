@@ -808,7 +808,12 @@ const App: React.FC = () => {
           onLocationChange={setFilterLocation}
           onOpenMenu={() => setIsDrawerOpen(true)}
           searchTerm={searchTerm}
-          onSearchChange={setSearchTerm}
+          onSearchChange={(val) => {
+            setSearchTerm(val);
+            if (val.trim() !== '' && selectedCategory !== 'Tous') {
+              setSelectedCategory('Tous');
+            }
+          }}
           onSearchFocus={() => {
             if (currentScreen !== Screen.Find) {
               navigateTo(Screen.Find);

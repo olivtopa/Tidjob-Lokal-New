@@ -1,8 +1,9 @@
 /**
  * Normalizes a string for accent-insensitive, case-insensitive search.
  */
-export function normalizeText(text: string): string {
-  return text
+export function normalizeText(text?: string | null): string {
+  if (!text) return '';
+  return String(text)
     .toLowerCase()
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '');

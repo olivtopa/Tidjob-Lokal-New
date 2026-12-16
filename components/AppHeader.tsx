@@ -61,7 +61,8 @@ const AppHeader: React.FC<AppHeaderProps> = ({
               onFocus={() => {
                 if (onSearchFocus) onSearchFocus();
               }}
-              placeholder="Rechercher..."
+              placeholder="Rechercher un service..."
+              aria-label="Rechercher un service"
               className="w-full bg-transparent text-xs text-gray-800 placeholder-gray-400 focus:outline-none pr-5 font-medium"
             />
             {searchTerm ? (

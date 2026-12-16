@@ -1,7 +1,6 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { Screen, Service, User } from '../types';
 import { SERVICE_CATEGORIES } from '../constants';
-import SearchIcon from '../components/icons/SearchIcon';
 import LocationAutocomplete from '../components/LocationAutocomplete';
 import { normalizeText, formatPrice } from '../utils/formatters';
 
@@ -135,16 +134,25 @@ const FindServiceScreen: React.FC<FindServiceScreenProps> = ({
   }, [services]);
 
   const filteredServices = useMemo(() => {
-    const normalizedQuery = normalizeText(searchTerm.trim());
+    const tokens = normalizeText(searchTerm.trim()).split(/\s+/).filter(Boolean);
 
     return services.filter(service => {
       const matchesCategory = selectedCategory === 'Tous' || service.category === selectedCategory;
-      const matchesSearch = normalizedQuery === '' ||
-        normalizeText(service.title).includes(normalizedQuery) ||
-        normalizeText(service.description).includes(normalizedQuery) ||
-        normalizeText(service.category).includes(normalizedQuery) ||
-        normalizeText(service.provider.name).includes(normalizedQuery) ||
-        (service.city ? normalizeText(service.city).includes(normalizedQuery) : false);
+
+      let matchesSearch = true;
+      if (tokens.length > 0) {
+        const searchableText = normalizeText([
+          service.title,
+          service.description,
+          service.category,
+          service.provider?.name,
+          service.city,
+          service.zipCode,
+          service.department,
+        ].filter(Boolean).join(' '));
+
+        matchesSearch = tokens.every(token => searchableText.includes(token));
+      }
 
       let matchesLocation = true;
       if (filterLocation) {
@@ -164,20 +172,9 @@ const FindServiceScreen: React.FC<FindServiceScreenProps> = ({
 
   return (
     <div className="p-4 bg-gray-100 min-h-full">
-      <h1 className="text-3xl font-bold text-gray-900 pt-4">Trouver une prestation</h1>
+      <h1 className="text-3xl font-bold text-gray-900 pt-2">Trouver une prestation</h1>
 
       <div className="my-4 space-y-3">
-        <div className="relative">
-          <input
-            type="text"
-            placeholder="Ex: 'Tonte de pelouse'"
-            className="w-full pl-12 pr-4 py-3 bg-white border border-gray-200 rounded-xl shadow-sm focus:outline-none focus:ring-2 focus:ring-teal-400 text-gray-900 placeholder-gray-500"
-            value={searchTerm}
-            onChange={(e) => handleSearchChange(e.target.value)}
-          />
-          <SearchIcon className="absolute left-4 top-1/2 transform -translate-y-1/2 w-6 h-6 text-gray-400" />
-        </div>
-
         {/* Location Filter */}
         <div className="relative z-20">
           <LocationAutocomplete
@@ -218,6 +215,7 @@ const FindServiceScreen: React.FC<FindServiceScreenProps> = ({
       <div className="flex items-center justify-between mb-3 px-1">
         <p className="text-xs font-medium text-gray-500">
           {filteredServices.length} {filteredServices.length > 1 ? 'offres disponibles' : 'offre disponible'}
+          {searchTerm.trim() ? ` pour « ${searchTerm.trim()} »` : ''}
           {filterLocation ? ` à ${filterLocation.city}` : ''}
         </p>
         {(selectedCategory !== 'Tous' || filterLocation || searchTerm.trim() !== '') && (

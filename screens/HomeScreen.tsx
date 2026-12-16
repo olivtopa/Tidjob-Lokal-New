@@ -1,6 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { Screen, User, ServiceCategory, Provider, Service } from '../types';
 import { SERVICE_CATEGORIES } from '../constants';
+import { formatPrice } from '../utils/formatters';
 
 interface HomeScreenProps {
   user: User;
@@ -47,7 +48,18 @@ const ServiceCard: React.FC<{ service: Service; onSelect: (service: Service) => 
   const [isExpanded, setIsExpanded] = useState(false);
 
   return (
-    <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden mb-3.5 hover:shadow-md transition-all duration-200">
+    <div
+      onClick={() => onSelect(service)}
+      role="button"
+      tabIndex={0}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          onSelect(service);
+        }
+      }}
+      className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden mb-3.5 hover:shadow-md transition-all duration-200 cursor-pointer"
+    >
       <div className="p-4">
         {/* Top category & location badge */}
         <div className="flex items-center justify-between gap-2">
@@ -95,11 +107,14 @@ const ServiceCard: React.FC<{ service: Service; onSelect: (service: Service) => 
           </div>
 
           <div className="flex items-center gap-2">
-            {service.price !== undefined && (
-              <span className="text-base font-black text-gray-900">{service.price} €</span>
-            )}
+            <span className={`font-black ${service.price && service.price > 0 ? 'text-base text-gray-900' : 'text-xs text-[#0E5A3F] bg-emerald-50 px-2 py-1 rounded-lg'}`}>
+              {formatPrice(service.price)}
+            </span>
             <button
-              onClick={() => onSelect(service)}
+              onClick={(e) => {
+                e.stopPropagation();
+                onSelect(service);
+              }}
               className="bg-[#0E5A3F] hover:bg-[#093e2b] text-white font-bold py-1.5 px-4 rounded-xl transition-all active:scale-95 text-xs shadow-sm"
             >
               Voir
