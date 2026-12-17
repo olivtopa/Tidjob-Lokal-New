@@ -971,8 +971,10 @@ const App: React.FC = () => {
                      currentScreen !== Screen.ResetPassword &&
                      currentScreen !== Screen.Chat;
 
+  const isAdminDashboard = currentScreen === Screen.Dashboard;
+
   return (
-    <div className="max-w-md mx-auto bg-gray-100 shadow-lg h-screen flex flex-col font-sans relative">
+    <div className={`${isAdminDashboard ? 'max-w-6xl w-full' : 'max-w-md'} mx-auto bg-gray-100 shadow-lg h-screen flex flex-col font-sans relative`}>
       {/* App Header with Logo, Location Pill (Option 1) & Hamburger Menu */}
       {showHeader && (
         <AppHeader

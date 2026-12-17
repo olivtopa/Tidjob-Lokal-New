@@ -199,7 +199,7 @@ const AnalyticsChart = ({
                     <h3 className="text-xl font-bold text-gray-800">Activité Générale</h3>
                     <p className="text-sm text-gray-500 mt-1">Volume de connexions et d'inscriptions (utilisateurs réels)</p>
                 </div>
-                <div className="flex bg-gray-100/80 p-1 rounded-xl text-xs font-semibold text-gray-600">
+                <div className="flex flex-wrap bg-gray-100/80 p-1 rounded-xl text-xs font-semibold text-gray-600 shrink-0">
                     <button
                         onClick={() => setChartMode('both')}
                         className={`px-3 py-1.5 rounded-lg transition-all ${chartMode === 'both' ? 'bg-white text-teal-600 shadow-sm' : 'hover:text-gray-900'}`}
@@ -916,25 +916,25 @@ const DashboardScreen: React.FC<DashboardScreenProps> = ({ navigateTo, onLogout 
             <div className="min-h-screen bg-slate-50/50 font-sans text-gray-800 pb-20">
                 {renderHeader('', true)}
 
-                <main className="max-w-6xl mx-auto px-6 mt-8 space-y-8">
+                <main className="max-w-6xl mx-auto px-4 sm:px-6 mt-6 space-y-8">
                     {/* Upper Analytics Cards Grid */}
-                    <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                    <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
                         {/* Users Card */}
                         <div
                             onClick={() => handleViewChange('users')}
-                            className="bg-white rounded-3xl p-6 border border-gray-100/70 shadow-sm hover:shadow-md cursor-pointer transition-all duration-300 hover:-translate-y-1 relative group overflow-hidden"
+                            className="bg-white rounded-3xl p-5 sm:p-6 border border-gray-100/70 shadow-sm hover:shadow-md cursor-pointer transition-all duration-300 hover:-translate-y-1 relative group overflow-hidden min-w-0"
                         >
-                            <div className="flex justify-between items-start">
-                                <div className="space-y-2">
+                            <div className="flex justify-between items-start gap-3">
+                                <div className="space-y-2 min-w-0">
                                     <p className="text-xs font-bold text-gray-400 uppercase tracking-wider">Membres Actifs</p>
                                     <h3 className="text-3xl font-extrabold text-gray-900 tracking-tight">{stats?.users || 0}</h3>
                                 </div>
-                                <div className="p-3 bg-teal-50 text-teal-600 rounded-2xl group-hover:bg-teal-500 group-hover:text-white transition-all duration-300">
+                                <div className="p-3 bg-teal-50 text-teal-600 rounded-2xl shrink-0 group-hover:bg-teal-500 group-hover:text-white transition-all duration-300">
                                     <Icons.Users className="w-6 h-6" />
                                 </div>
                             </div>
-                            <div className="mt-4 pt-4 border-t border-gray-50 flex items-center text-xs text-gray-400">
-                                <span className="font-semibold text-teal-600 bg-teal-50 border border-teal-100/55 px-2 py-0.5 rounded-lg mr-2">Clients: {advancedStats?.counts?.clients || 0}</span>
+                            <div className="mt-4 pt-4 border-t border-gray-50 flex flex-wrap items-center gap-2 text-xs text-gray-400">
+                                <span className="font-semibold text-teal-600 bg-teal-50 border border-teal-100/55 px-2 py-0.5 rounded-lg">Clients: {advancedStats?.counts?.clients || 0}</span>
                                 <span className="font-semibold text-purple-600 bg-purple-50 border border-purple-100/55 px-2 py-0.5 rounded-lg">Pro: {advancedStats?.counts?.providers || 0}</span>
                             </div>
                         </div>
@@ -942,18 +942,18 @@ const DashboardScreen: React.FC<DashboardScreenProps> = ({ navigateTo, onLogout 
                         {/* Requests Card */}
                         <div
                             onClick={() => handleViewChange('requests')}
-                            className="bg-white rounded-3xl p-6 border border-gray-100/70 shadow-sm hover:shadow-md cursor-pointer transition-all duration-300 hover:-translate-y-1 relative group overflow-hidden"
+                            className="bg-white rounded-3xl p-5 sm:p-6 border border-gray-100/70 shadow-sm hover:shadow-md cursor-pointer transition-all duration-300 hover:-translate-y-1 relative group overflow-hidden min-w-0"
                         >
-                            <div className="flex justify-between items-start">
-                                <div className="space-y-2">
+                            <div className="flex justify-between items-start gap-3">
+                                <div className="space-y-2 min-w-0">
                                     <p className="text-xs font-bold text-gray-400 uppercase tracking-wider">Demandes Actives</p>
                                     <h3 className="text-3xl font-extrabold text-gray-900 tracking-tight">{stats?.requests || 0}</h3>
                                 </div>
-                                <div className="p-3 bg-blue-50 text-blue-600 rounded-2xl group-hover:bg-blue-500 group-hover:text-white transition-all duration-300">
+                                <div className="p-3 bg-blue-50 text-blue-600 rounded-2xl shrink-0 group-hover:bg-blue-500 group-hover:text-white transition-all duration-300">
                                     <Icons.Requests className="w-6 h-6" />
                                 </div>
                             </div>
-                            <div className="mt-4 pt-4 border-t border-gray-50 flex items-center text-xs text-gray-400 font-semibold text-blue-600">
+                            <div className="mt-4 pt-4 border-t border-gray-50 flex items-center text-xs font-semibold text-blue-600">
                                 <span>Voir et modérer toutes les demandes</span>
                             </div>
                         </div>
@@ -961,18 +961,18 @@ const DashboardScreen: React.FC<DashboardScreenProps> = ({ navigateTo, onLogout 
                         {/* Services Card */}
                         <div
                             onClick={() => handleViewChange('services')}
-                            className="bg-white rounded-3xl p-6 border border-gray-100/70 shadow-sm hover:shadow-md cursor-pointer transition-all duration-300 hover:-translate-y-1 relative group overflow-hidden"
+                            className="bg-white rounded-3xl p-5 sm:p-6 border border-gray-100/70 shadow-sm hover:shadow-md cursor-pointer transition-all duration-300 hover:-translate-y-1 relative group overflow-hidden min-w-0"
                         >
-                            <div className="flex justify-between items-start">
-                                <div className="space-y-2">
+                            <div className="flex justify-between items-start gap-3">
+                                <div className="space-y-2 min-w-0">
                                     <p className="text-xs font-bold text-gray-400 uppercase tracking-wider">Offres Proposées</p>
                                     <h3 className="text-3xl font-extrabold text-gray-900 tracking-tight">{advancedStats?.counts?.servicesOffered || 0}</h3>
                                 </div>
-                                <div className="p-3 bg-indigo-50 text-indigo-600 rounded-2xl group-hover:bg-indigo-500 group-hover:text-white transition-all duration-300">
+                                <div className="p-3 bg-indigo-50 text-indigo-600 rounded-2xl shrink-0 group-hover:bg-indigo-500 group-hover:text-white transition-all duration-300">
                                     <Icons.Services className="w-6 h-6" />
                                 </div>
                             </div>
-                            <div className="mt-4 pt-4 border-t border-gray-50 flex items-center text-xs text-gray-400 font-semibold text-indigo-600">
+                            <div className="mt-4 pt-4 border-t border-gray-50 flex items-center text-xs font-semibold text-indigo-600">
                                 <span>Voir et modérer tous les services</span>
                             </div>
                         </div>
@@ -980,20 +980,20 @@ const DashboardScreen: React.FC<DashboardScreenProps> = ({ navigateTo, onLogout 
                         {/* Navigation Card: Shortcuts */}
                         <div
                             onClick={() => handleViewChange('categories')}
-                            className="bg-gradient-to-br from-teal-500 to-emerald-600 rounded-3xl p-6 shadow-sm hover:shadow-md cursor-pointer transition-all duration-300 hover:-translate-y-1 text-white relative group overflow-hidden"
+                            className="bg-gradient-to-br from-teal-500 to-emerald-600 rounded-3xl p-5 sm:p-6 shadow-sm hover:shadow-md cursor-pointer transition-all duration-300 hover:-translate-y-1 text-white relative group overflow-hidden min-w-0"
                         >
-                            <div className="flex justify-between items-start">
-                                <div className="space-y-2">
+                            <div className="flex justify-between items-start gap-3">
+                                <div className="space-y-2 min-w-0">
                                     <p className="text-xs font-bold text-teal-100 uppercase tracking-wider">Performance</p>
                                     <h3 className="text-xl font-bold tracking-tight">Vue d'ensemble</h3>
                                 </div>
-                                <div className="p-3 bg-white/20 text-white rounded-2xl transition-all duration-300">
+                                <div className="p-3 bg-white/20 text-white rounded-2xl shrink-0 transition-all duration-300">
                                     <Icons.Categories className="w-6 h-6" />
                                 </div>
                             </div>
                             <div className="mt-6 flex items-center text-xs text-teal-100 font-bold gap-2">
                                 <span>Analyser les catégories & performances</span>
-                                <span>→</span>
+                                <span className="shrink-0">→</span>
                             </div>
                         </div>
                     </section>
@@ -1038,25 +1038,25 @@ const DashboardScreen: React.FC<DashboardScreenProps> = ({ navigateTo, onLogout 
                         </div>
 
                         {/* Recent Activity Sidepanel */}
-                        <div className="space-y-6">
+                        <div className="space-y-6 min-w-0">
                             <div className="bg-white rounded-3xl p-6 shadow-sm border border-gray-100">
-                                <div className="flex justify-between items-center mb-6">
+                                <div className="flex justify-between items-center gap-2 mb-6">
                                     <h3 className="font-extrabold text-gray-900 text-lg">Dernières Inscriptions</h3>
                                     <button
                                         onClick={() => handleViewChange('users')}
-                                        className="text-xs text-teal-600 hover:text-teal-700 font-bold"
+                                        className="text-xs text-teal-600 hover:text-teal-700 font-bold shrink-0"
                                     >
                                         Voir tous
                                     </button>
                                 </div>
-                                <div className="space-y-4">
+                                <div className="space-y-3">
                                     {recentActivity?.recentUsers?.map((user, i) => (
-                                        <div key={user.id || i} className="flex items-center justify-between p-3.5 bg-slate-50/70 border border-slate-100 rounded-2xl">
-                                            <div className="space-y-1">
-                                                <p className="font-bold text-sm text-gray-800">{user.name}</p>
-                                                <p className="text-xs text-gray-400">{user.email}</p>
+                                        <div key={user.id || i} className="flex items-center justify-between gap-2 p-3.5 bg-slate-50/70 border border-slate-100 rounded-2xl">
+                                            <div className="space-y-0.5 min-w-0 flex-1">
+                                                <p className="font-bold text-sm text-gray-800 truncate">{user.name}</p>
+                                                <p className="text-xs text-gray-400 truncate">{user.email}</p>
                                             </div>
-                                            <span className={`px-2 py-0.5 text-[9px] font-extrabold uppercase rounded-md tracking-wider ${user.role === 'provider' ? 'bg-purple-100 text-purple-700' : 'bg-blue-100 text-blue-700'}`}>
+                                            <span className={`px-2 py-0.5 text-[9px] font-extrabold uppercase rounded-md tracking-wider shrink-0 ${user.role === 'provider' ? 'bg-purple-100 text-purple-700' : 'bg-blue-100 text-blue-700'}`}>
                                                 {user.role === 'provider' ? 'Pro' : 'Client'}
                                             </span>
                                         </div>
@@ -1065,23 +1065,23 @@ const DashboardScreen: React.FC<DashboardScreenProps> = ({ navigateTo, onLogout 
                             </div>
 
                             <div className="bg-white rounded-3xl p-6 shadow-sm border border-gray-100">
-                                <div className="flex justify-between items-center mb-6">
+                                <div className="flex justify-between items-center gap-2 mb-6">
                                     <h3 className="font-extrabold text-gray-900 text-lg">Demandes Récentes</h3>
                                     <button
                                         onClick={() => handleViewChange('requests')}
-                                        className="text-xs text-teal-600 hover:text-teal-700 font-bold"
+                                        className="text-xs text-teal-600 hover:text-teal-700 font-bold shrink-0"
                                     >
                                         Voir toutes
                                     </button>
                                 </div>
-                                <div className="space-y-4">
+                                <div className="space-y-3">
                                     {recentActivity?.recentRequests?.map((req, i) => (
-                                        <div key={req.id || i} className="flex items-center justify-between p-3.5 bg-slate-50/70 border border-slate-100 rounded-2xl">
-                                            <div className="space-y-1 max-w-[70%]">
+                                        <div key={req.id || i} className="flex items-center justify-between gap-2 p-3.5 bg-slate-50/70 border border-slate-100 rounded-2xl">
+                                            <div className="space-y-0.5 min-w-0 flex-1">
                                                 <p className="font-bold text-sm text-gray-800 truncate">{req.title}</p>
                                                 <p className="text-xs text-gray-400 truncate">{req.category}</p>
                                             </div>
-                                            <span className="font-bold text-xs text-teal-600 bg-teal-50 border border-teal-100 px-2 py-0.5 rounded-lg">
+                                            <span className="font-bold text-xs text-teal-600 bg-teal-50 border border-teal-100 px-2 py-0.5 rounded-lg shrink-0">
                                                 {req.budget ? `${req.budget}€` : 'N/A'}
                                             </span>
                                         </div>
@@ -1089,9 +1089,10 @@ const DashboardScreen: React.FC<DashboardScreenProps> = ({ navigateTo, onLogout 
                                 </div>
                             </div>
                         </div>
-                        <WeeklyKpiPanel />
-                        <ModerationQueuePanel />
                     </section>
+
+                    <WeeklyKpiPanel />
+                    <ModerationQueuePanel />
                 </main>
             </div>
         );
