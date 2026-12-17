@@ -1,7 +1,7 @@
 import React from 'react';
 import { Screen } from '../types';
 import LoginScreen from '../screens/LoginScreen';
-import SignUpScreen from '../screens/SignUpScreen';
+import SignUpScreen, { SignUpExtra } from '../screens/SignUpScreen';
 
 interface AuthModalProps {
   isOpen: boolean;
@@ -9,7 +9,7 @@ interface AuthModalProps {
   onClose: () => void;
   setType: (type: 'login' | 'signup') => void;
   onLogin: (email: string, password: string) => void;
-  onSignUp: (name: string, email: string, password: string, role: 'user' | 'provider', city?: string, zipCode?: string, department?: string) => void;
+  onSignUp: (name: string, email: string, password: string, role: 'user' | 'provider', city?: string, zipCode?: string, department?: string, extra?: SignUpExtra) => void;
   error?: string | null;
   isLoading?: boolean;
   appNavigateTo: (screen: Screen) => void;

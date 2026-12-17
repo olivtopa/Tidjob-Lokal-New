@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /messages
+Disallow: /parametres
+Disallow: /profil
+
+Sitemap: https://tidjob.com/sitemap.xml

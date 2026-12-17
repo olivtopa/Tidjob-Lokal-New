@@ -19,6 +19,11 @@ const Service = sequelize.define('Service', {
     type: DataTypes.FLOAT,
     allowNull: true
   },
+  priceUnit: {
+    type: DataTypes.STRING,
+    allowNull: true,
+    defaultValue: 'prestation'
+  },
   zipCode: {
     type: DataTypes.STRING,
     allowNull: true
@@ -29,6 +34,14 @@ const Service = sequelize.define('Service', {
   },
   department: {
     type: DataTypes.STRING,
+    allowNull: true
+  },
+  latitude: {
+    type: DataTypes.FLOAT,
+    allowNull: true
+  },
+  longitude: {
+    type: DataTypes.FLOAT,
     allowNull: true
   },
   providerId: {

@@ -9,6 +9,10 @@ interface City {
         nom: string;
         code: string;
     };
+    centre?: {
+        type: 'Point';
+        coordinates: [number, number]; // [longitude, latitude]
+    };
 }
 
 interface Location {
@@ -16,6 +20,8 @@ interface Location {
     zipCode: string;
     department: string; // store department code (e.g. "971") or name, generally code + name is better but let's stick to name for display or code for filtering
     departmentName?: string;
+    latitude?: number;
+    longitude?: number;
 }
 
 interface LocationAutocompleteProps {
@@ -60,15 +66,19 @@ const LocationAutocomplete: React.FC<LocationAutocompleteProps> = ({ onSelect, o
         if (query === lastSelectedRef.current && query !== '') return;
         if (query === initialValue && initialValue !== '') return;
 
-        if (query.length < 3) {
+        if (query.length < 2) {
             setSuggestions([]);
             return;
         }
 
         const timer = setTimeout(async () => {
             try {
-                // Query API Geo for communes. Boost population
-                const response = await fetch(`https://geo.api.gouv.fr/communes?nom=${encodeURIComponent(query)}&fields=nom,code,codesPostaux,codeDepartement,departement&boost=population&limit=5`);
+                const trimmed = query.trim();
+                const isPostalCode = /^\d{2,5}$/.test(trimmed);
+                const param = isPostalCode
+                    ? `codePostal=${encodeURIComponent(trimmed)}`
+                    : `nom=${encodeURIComponent(trimmed)}`;
+                const response = await fetch(`https://geo.api.gouv.fr/communes?${param}&fields=nom,code,codesPostaux,codeDepartement,departement,centre&boost=population&limit=5`);
                 if (response.ok) {
                     const data = await response.json();
                     setSuggestions(data);
@@ -77,7 +87,7 @@ const LocationAutocomplete: React.FC<LocationAutocompleteProps> = ({ onSelect, o
             } catch (error) {
                 console.error("Error fetching location suggestions:", error);
             }
-        }, 300); // 300ms debounce
+        }, 200); // 200ms debounce for snappy autocomplete
 
         return () => clearTimeout(timer);
     }, [query, initialValue]);
@@ -93,11 +103,14 @@ const LocationAutocomplete: React.FC<LocationAutocompleteProps> = ({ onSelect, o
         setQuery(displayString);
         setIsOpen(false);
 
+        const coords = city.centre?.coordinates;
         onSelect({
             city: city.nom,
             zipCode: zipCode,
             department: departmentName || city.codeDepartement, // Fallback
-            departmentName: departmentName
+            departmentName: departmentName,
+            longitude: coords ? coords[0] : undefined,
+            latitude: coords ? coords[1] : undefined,
         });
     };
 

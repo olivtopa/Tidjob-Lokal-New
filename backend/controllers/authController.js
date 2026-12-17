@@ -6,7 +6,7 @@ const sendEmail = require('../utils/sendEmail');
 
 const signup = async (req, res) => {
   try {
-    const { name, email, password, city, zipCode, department } = req.body;
+    const { name, email, password, city, zipCode, department, accountType, siret, intentRole } = req.body;
 
     // Validate password strength
     if (!password || password.length < 8 || !/[A-Z]/.test(password) || !/[0-9]/.test(password) || !/[!@#$%^&*(),.?":{}|<>]/.test(password)) {
@@ -19,7 +19,18 @@ const signup = async (req, res) => {
       // Safe bet: keep existing admin capability if passed, otherwise default down to user.
       role = 'admin';
     }
-    const user = await User.create({ name, email, password, role, city, zipCode, department });
+    const user = await User.create({
+      name,
+      email,
+      password,
+      role,
+      city,
+      zipCode,
+      department,
+      accountType: accountType === 'pro' ? 'pro' : 'particulier',
+      siret: siret ? String(siret).trim() : null,
+      intentRole: ['client', 'provider', 'both'].includes(intentRole) ? intentRole : 'client'
+    });
 
     // Generate token immediately after signup
     const token = jwt.sign({ id: user.id, role: user.role }, process.env.JWT_SECRET, {
@@ -36,7 +47,10 @@ const signup = async (req, res) => {
         role: user.role,
         city: user.city,
         zipCode: user.zipCode,
-        department: user.department
+        department: user.department,
+        accountType: user.accountType,
+        siret: user.siret,
+        intentRole: user.intentRole
       }
     });
   } catch (error) {

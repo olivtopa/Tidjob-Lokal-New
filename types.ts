@@ -25,15 +25,28 @@ export enum Screen {
   ResetPassword,
 }
 
+export type PriceUnit = 'prestation' | 'heure' | 'km' | 'a_partir_de' | 'devis';
+
+export interface LocationFilter {
+  city: string;
+  zipCode: string;
+  department: string;
+  latitude?: number;
+  longitude?: number;
+}
+
 export interface User {
   id: string;
   name: string;
   email: string;
-  role: 'user' | 'admin';
+  role: 'user' | 'admin' | 'provider';
   avatarUrl?: string;
   city?: string;
   zipCode?: string;
   department?: string;
+  accountType?: 'particulier' | 'pro';
+  siret?: string;
+  intentRole?: 'client' | 'provider' | 'both';
 }
 
 export interface ServiceCategory {
@@ -50,6 +63,11 @@ export interface Provider {
   rating: number;
   job: string;
   reviews: number;
+  accountType?: 'particulier' | 'pro';
+  siret?: string;
+  city?: string;
+  zipCode?: string;
+  department?: string;
 }
 
 export interface Service {
@@ -57,12 +75,16 @@ export interface Service {
   title: string;
   description: string;
   price: number;
+  priceUnit?: PriceUnit;
   provider: Provider;
   category: string;
   imageUrl: string;
   zipCode?: string;
   city?: string;
   department?: string;
+  latitude?: number;
+  longitude?: number;
+  createdAt?: string;
   serviceRequestId?: string; // Optional, as not all services might originate from a request
 }
 
@@ -89,9 +111,12 @@ export interface ServiceRequest {
   description: string;
   category: string;
   budget?: number;
+  desiredDate?: string;
   zipCode?: string;
   city?: string;
   department?: string;
+  latitude?: number;
+  longitude?: number;
   postedAt: string;
   createdAt?: string;
   client: User;

@@ -6,6 +6,7 @@ const ServiceRequest = require('./ServiceRequest');
 const Conversation = require('./Conversation');
 const Message = require('./Message');
 const Subscription = require('./Subscription');
+const SearchAlert = require('./SearchAlert');
 
 const LoginLog = require('./LoginLog');
 
@@ -51,6 +52,7 @@ const db = {
   Conversation,
   Message,
   Subscription,
+  SearchAlert,
   LoginLog
 };
 

@@ -6,15 +6,18 @@ const { publishToFacebook } = require('../utils/facebookPublisher');
 // @access  Private/Client
 const createServiceRequest = async (req, res) => {
   try {
-    const { title, description, category, budget, zipCode, city, department } = req.body;
+    const { title, description, category, budget, desiredDate, zipCode, city, department, latitude, longitude } = req.body;
     const serviceRequest = await ServiceRequest.create({
       title,
       description,
       category,
       budget,
+      desiredDate: desiredDate || null,
       zipCode,
       city,
       department,
+      latitude: latitude !== undefined ? latitude : null,
+      longitude: longitude !== undefined ? longitude : null,
       clientId: req.user.id // req.user is set by the 'protect' middleware
     });
 

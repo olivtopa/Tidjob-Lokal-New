@@ -15,7 +15,7 @@ const getServices = async (req, res) => {
       include: [
         {
           association: 'provider',
-          attributes: ['id', 'name', 'avatarUrl', 'city', 'zipCode', 'department']
+          attributes: ['id', 'name', 'avatarUrl', 'city', 'zipCode', 'department', 'accountType', 'siret']
         }
       ],
       order: [['createdAt', 'DESC']]
@@ -35,7 +35,7 @@ const getServiceById = async (req, res) => {
       include: [
         {
           association: 'provider',
-          attributes: ['id', 'name', 'avatarUrl', 'city', 'zipCode', 'department']
+          attributes: ['id', 'name', 'avatarUrl', 'city', 'zipCode', 'department', 'accountType', 'siret']
         }
       ]
     });
@@ -56,15 +56,18 @@ const { publishToFacebook } = require('../utils/facebookPublisher');
 // @access  Private/Provider
 const createService = async (req, res) => {
   try {
-    const { title, description, category, price, zipCode, city, department } = req.body;
+    const { title, description, category, price, priceUnit, zipCode, city, department, latitude, longitude } = req.body;
     const service = await Service.create({
       title,
       description,
       category,
       price,
+      priceUnit: priceUnit || (price > 0 ? 'prestation' : 'devis'),
       zipCode,
       city,
       department,
+      latitude: latitude !== undefined ? latitude : null,
+      longitude: longitude !== undefined ? longitude : null,
       providerId: req.user.id
     });
 
@@ -100,14 +103,17 @@ const updateService = async (req, res) => {
       if (service.providerId !== req.user.id) {
         return res.status(403).json({ error: 'User not authorized to update this service' });
       }
-      const { title, description, category, price, zipCode, city, department } = req.body;
+      const { title, description, category, price, priceUnit, zipCode, city, department, latitude, longitude } = req.body;
       service.title = title || service.title;
       service.description = description || service.description;
       service.category = category || service.category;
-      service.price = price || service.price;
+      service.price = price !== undefined ? price : service.price;
+      if (priceUnit !== undefined) service.priceUnit = priceUnit;
       service.zipCode = zipCode || service.zipCode;
       service.city = city || service.city;
       service.department = department || service.department;
+      if (latitude !== undefined) service.latitude = latitude;
+      if (longitude !== undefined) service.longitude = longitude;
       await service.save();
       res.json(service);
     } else {

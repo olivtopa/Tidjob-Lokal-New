@@ -1,18 +1,29 @@
 import { Screen, Service } from '../types';
+import { formatPrice, slugify } from './formatters';
 
 export interface ParsedRoute {
   screen: Screen;
   serviceId?: string;
   category?: string;
+  city?: string;
   searchQuery?: string;
+  providerId?: string;
 }
 
 /**
- * Returns the canonical URL path for a given screen (and optional service/category).
+ * Builds a canonical SEO-friendly service URL: /offres/:id-slug
+ */
+export function getServicePath(service: Pick<Service, 'id' | 'title'>): string {
+  const slug = slugify(service.title);
+  return `/offres/${encodeURIComponent(service.id)}${slug ? `-${slug}` : ''}`;
+}
+
+/**
+ * Returns the canonical URL path for a given screen (and optional service/category/city).
  */
 export function getPathForScreen(
   screen: Screen,
-  options?: { serviceId?: string; category?: string }
+  options?: { serviceId?: string; serviceTitle?: string; category?: string; city?: string }
 ): string {
   switch (screen) {
     case Screen.Landing:
@@ -21,12 +32,21 @@ export function getPathForScreen(
       return '/accueil';
     case Screen.Find: {
       if (options?.category && options.category !== 'Tous') {
-        return `/offres?categorie=${encodeURIComponent(options.category)}`;
+        const catSlug = slugify(options.category);
+        if (options?.city) {
+          return `/services/${catSlug}/${slugify(options.city)}`;
+        }
+        return `/services/${catSlug}`;
       }
       return '/offres';
     }
-    case Screen.ServiceDetail:
-      return options?.serviceId ? `/offres/${encodeURIComponent(options.serviceId)}` : '/offres';
+    case Screen.ServiceDetail: {
+      if (options?.serviceId) {
+        const slug = options.serviceTitle ? slugify(options.serviceTitle) : '';
+        return `/offres/${encodeURIComponent(options.serviceId)}${slug ? `-${slug}` : ''}`;
+      }
+      return '/offres';
+    }
     case Screen.ProviderDashboard:
       return '/demandes';
     case Screen.Offer:
@@ -81,14 +101,29 @@ export function parseLocationPath(pathname: string, search = ''): ParsedRoute {
     };
   }
   if (cleanPath.startsWith('/offres/')) {
-    const serviceId = decodeURIComponent(cleanPath.slice('/offres/'.length));
+    const rawSegment = decodeURIComponent(cleanPath.slice('/offres/'.length));
+    // Extract numeric or UUID-like prefix before the SEO slug (e.g. "42-menage-maison" -> "42")
+    const idMatch = rawSegment.match(/^(\d+)(?:-|$)/);
+    const serviceId = idMatch ? idMatch[1] : rawSegment;
     if (serviceId) {
       return { screen: Screen.ServiceDetail, serviceId };
     }
     return { screen: Screen.Find };
   }
-  if (cleanPath === '/demandes') {
+  if (cleanPath.startsWith('/services/')) {
+    const parts = cleanPath.slice('/services/'.length).split('/').filter(Boolean).map(decodeURIComponent);
+    return {
+      screen: Screen.Find,
+      category: parts[0] || undefined,
+      city: parts[1] || undefined,
+    };
+  }
+  if (cleanPath === '/demandes' || cleanPath.startsWith('/demandes/')) {
     return { screen: Screen.ProviderDashboard };
+  }
+  if (cleanPath.startsWith('/prestataires/')) {
+    const providerId = decodeURIComponent(cleanPath.slice('/prestataires/'.length));
+    return { screen: Screen.Find, providerId };
   }
   if (cleanPath === '/proposer') {
     return { screen: Screen.Offer };
@@ -155,7 +190,8 @@ export function getTitleForScreen(
     case Screen.ServiceDetail:
       if (options?.service) {
         const cityPart = options.service.city ? ` à ${options.service.city}` : '';
-        return `${options.service.title}${cityPart} — ${base}`;
+        const pricePart = ` (${formatPrice(options.service.price, options.service.priceUnit)})`;
+        return `${options.service.title}${cityPart}${pricePart} — ${base}`;
       }
       return `Détail de l'offre — ${base}`;
     case Screen.ProviderDashboard:
@@ -178,5 +214,40 @@ export function getTitleForScreen(
       return `Réinitialisation du mot de passe — ${base}`;
     default:
       return base;
+  }
+}
+
+/**
+ * Computes a unique meta description for the active screen.
+ */
+export function getDescriptionForScreen(
+  screen: Screen,
+  options?: {
+    service?: Service | null;
+    category?: string;
+    city?: string;
+  }
+): string {
+  switch (screen) {
+    case Screen.ServiceDetail:
+      if (options?.service) {
+        const city = options.service.city ? ` à ${options.service.city}` : '';
+        const price = formatPrice(options.service.price, options.service.priceUnit);
+        return `${options.service.title}${city} — ${price}. ${options.service.description.slice(0, 120)}... Contact direct sur Tidjob Lokal.`;
+      }
+      return "Consultez cette offre de service entre particuliers sur Tidjob Lokal.";
+    case Screen.Find: {
+      const cat = options?.category && options.category !== 'Tous' ? ` en ${options.category}` : '';
+      const city = options?.city ? ` à ${options.city}` : '';
+      return `Découvrez les prestataires locaux${cat}${city} sur Tidjob Lokal. Inscription gratuite et contact direct sans commission.`;
+    }
+    case Screen.ProviderDashboard:
+      return "Consultez les demandes de services locales près de chez vous et répondez directement aux particuliers sur Tidjob Lokal.";
+    case Screen.Offer:
+      return "Proposez vos services gratuitement sur Tidjob Lokal : ménage, bricolage, jardinage, cours, beauté. Sans commission.";
+    case Screen.RequestService:
+      return "Publiez gratuitement votre demande de service sur Tidjob Lokal et recevez des propositions de prestataires locaux.";
+    default:
+      return "Trouvez de l'aide ou proposez vos services entre particuliers près de chez vous : ménage, bricolage, jardinage, cours, beauté. Inscription gratuite et sans commission.";
   }
 }

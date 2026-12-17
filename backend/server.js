@@ -13,6 +13,7 @@ const serviceRequestRoutes = require('./routes/serviceRequestRoutes');
 const messageRoutes = require('./routes/messageRoutes');
 const supportRoutes = require('./routes/supportRoutes');
 const adminRoutes = require('./routes/adminRoutes');
+const alertRoutes = require('./routes/alertRoutes');
 
 // CORS Configuration
 const allowedOrigins = [
@@ -58,6 +59,40 @@ app.use('/api/servicerequests', serviceRequestRoutes);
 app.use('/api/messages', messageRoutes);
 app.use('/api/support', supportRoutes);
 app.use('/api/admin', adminRoutes);
+app.use('/api/alerts', alertRoutes);
+
+// Dynamic sitemap.xml for SEO
+app.get('/api/sitemap.xml', async (req, res) => {
+  try {
+    const baseUrl = (process.env.FRONTEND_URL || 'https://tidjob.com').replace(/\/+$/, '');
+    const slugify = (str = '') =>
+      String(str)
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '')
+        .slice(0, 60);
+
+    const staticPaths = ['/', '/offres', '/demandes', '/proposer', '/demander', '/aide', '/mentions-legales'];
+    const services = await db.Service.findAll({ attributes: ['id', 'title', 'updatedAt'], order: [['updatedAt', 'DESC']], limit: 500 });
+
+    const urls = [
+      ...staticPaths.map((p) => `<url><loc>${baseUrl}${p}</loc><changefreq>weekly</changefreq></url>`),
+      ...services.map((s) => {
+        const slug = slugify(s.title);
+        const loc = `${baseUrl}/offres/${s.id}${slug ? `-${slug}` : ''}`;
+        const lastmod = s.updatedAt ? new Date(s.updatedAt).toISOString().split('T')[0] : '';
+        return `<url><loc>${loc}</loc>${lastmod ? `<lastmod>${lastmod}</lastmod>` : ''}<changefreq>weekly</changefreq></url>`;
+      })
+    ];
+
+    res.header('Content-Type', 'application/xml');
+    res.send(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join('\n')}\n</urlset>`);
+  } catch (error) {
+    res.status(500).send('Unable to generate sitemap');
+  }
+});
 
 // Basic health check route
 app.get('/', (req, res) => {

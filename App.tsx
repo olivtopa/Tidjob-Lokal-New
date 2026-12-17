@@ -1,11 +1,11 @@
 import React, { useState, useCallback, useEffect } from 'react';
-import { Screen, User, Service, Conversation, Message, ServiceRequest, Provider } from './types';
+import { Screen, User, Service, Conversation, Message, ServiceRequest, Provider, LocationFilter, PriceUnit } from './types';
 import { registerServiceWorker } from './utils/notification';
-import { getPathForScreen, parseLocationPath, getTitleForScreen } from './utils/routing';
+import { getPathForScreen, parseLocationPath, getTitleForScreen, getDescriptionForScreen } from './utils/routing';
 
 import LandingScreen from './screens/LandingScreen';
 import LoginScreen from './screens/LoginScreen';
-import SignUpScreen from './screens/SignUpScreen';
+import SignUpScreen, { SignUpExtra } from './screens/SignUpScreen';
 import HomeScreen from './screens/HomeScreen';
 import FindServiceScreen from './screens/FindServiceScreen';
 import OfferServiceScreen from './screens/OfferServiceScreen';
@@ -51,9 +51,15 @@ const App: React.FC = () => {
   const [selectedConversation, setSelectedConversation] = useState<Conversation | null>(null);
   const [serviceRequests, setServiceRequests] = useState<ServiceRequest[]>([]);
   const [authModal, setAuthModal] = useState<'login' | 'signup' | null>(null);
+  const [pendingScreen, setPendingScreen] = useState<Screen | null>(null);
+  const [prefilledRequest, setPrefilledRequest] = useState<{
+    query: string;
+    category: string;
+    location: LocationFilter | null;
+  } | null>(null);
 
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
-  const [filterLocation, setFilterLocation] = useState<{ city: string; zipCode: string; department: string } | null>(null);
+  const [filterLocation, setFilterLocation] = useState<LocationFilter | null>(null);
 
   const [services, setServices] = useState<Service[]>([]);
   const [providers, setProviders] = useState<Provider[]>([]);
@@ -66,7 +72,7 @@ const App: React.FC = () => {
   const navigateTo = useCallback((
     screen: Screen,
     addToHistory = true,
-    routeOptions?: { serviceId?: string; category?: string }
+    routeOptions?: { serviceId?: string; serviceTitle?: string; category?: string; city?: string }
   ) => {
     console.log('App: navigateTo called with screen:', screen);
     setError(null);
@@ -78,16 +84,27 @@ const App: React.FC = () => {
       setAuthModal('signup');
       return;
     }
-    if (!currentUser && (screen === Screen.Offer || screen === Screen.RequestService)) {
-      setAuthModal('signup');
-      return;
-    }
     setCurrentScreen(screen);
     if (addToHistory) {
       const path = getPathForScreen(screen, routeOptions);
-      window.history.pushState({ screen, serviceId: routeOptions?.serviceId, category: routeOptions?.category }, '', path);
+      window.history.pushState(
+        {
+          screen,
+          serviceId: routeOptions?.serviceId,
+          serviceTitle: routeOptions?.serviceTitle,
+          category: routeOptions?.category,
+          city: routeOptions?.city,
+        },
+        '',
+        path
+      );
     }
-  }, [currentUser]);
+  }, []);
+
+  const requestAuthWithIntent = useCallback((mode: 'login' | 'signup', targetScreen: Screen) => {
+    setPendingScreen(targetScreen);
+    setAuthModal(mode);
+  }, []);
 
   useEffect(() => {
     // Handle browser back/forward buttons
@@ -143,13 +160,25 @@ const App: React.FC = () => {
     setPendingServiceId(null);
   }, [pendingServiceId, services]);
 
-  // Keep browser document.title in sync with the active screen
+  // Keep browser document.title & meta description in sync with the active screen
   useEffect(() => {
-    document.title = getTitleForScreen(currentScreen, {
+    const title = getTitleForScreen(currentScreen, {
       service: selectedService,
       category: selectedCategory,
       city: filterLocation?.city,
     });
+    const description = getDescriptionForScreen(currentScreen, {
+      service: selectedService,
+      category: selectedCategory,
+      city: filterLocation?.city,
+    });
+    document.title = title;
+    const descMeta = document.querySelector('meta[name="description"]');
+    if (descMeta) descMeta.setAttribute('content', description);
+    const ogTitle = document.querySelector('meta[property="og:title"]');
+    if (ogTitle) ogTitle.setAttribute('content', title);
+    const ogDesc = document.querySelector('meta[property="og:description"]');
+    if (ogDesc) ogDesc.setAttribute('content', description);
   }, [currentScreen, selectedService, selectedCategory, filterLocation]);
 
   const handleCategorySelect = useCallback((category: string) => {
@@ -157,14 +186,22 @@ const App: React.FC = () => {
     if (currentUser?.role === 'provider') {
       navigateTo(Screen.ProviderDashboard);
     } else {
-      navigateTo(Screen.Find, true, { category });
+      navigateTo(Screen.Find, true, { category, city: filterLocation?.city });
     }
-  }, [navigateTo, currentUser]);
+  }, [navigateTo, currentUser, filterLocation]);
 
-  const handleQuickSearchFromLanding = useCallback((query: string) => {
+  const handleQuickSearchFromLanding = useCallback((query: string, location?: LocationFilter | null) => {
     setSearchTerm(query);
     setSelectedCategory('Tous');
+    if (location !== undefined) {
+      setFilterLocation(location);
+    }
     navigateTo(Screen.Find);
+  }, [navigateTo]);
+
+  const handleCreatePrefilledRequest = useCallback((query: string, category: string, location: LocationFilter | null) => {
+    setPrefilledRequest({ query, category, location });
+    navigateTo(Screen.RequestService);
   }, [navigateTo]);
 
   // Helper function for authenticated fetches
@@ -356,7 +393,12 @@ const App: React.FC = () => {
       }
 
       if (user.role === 'admin') {
+        setPendingScreen(null);
         navigateTo(Screen.Dashboard);
+      } else if (pendingScreen !== null) {
+        const target = pendingScreen;
+        setPendingScreen(null);
+        navigateTo(target);
       } else {
         navigateTo(Screen.Home);
       }
@@ -366,16 +408,36 @@ const App: React.FC = () => {
     } finally {
       setIsLoading(false);
     }
-  }, [navigateTo]);
+  }, [navigateTo, fetchWithAuth, pendingScreen]);
 
-  const handleSignUp = useCallback(async (name: string, email: string, password: string, role: 'client' | 'provider', city?: string, zipCode?: string, department?: string) => {
+  const handleSignUp = useCallback(async (
+    name: string,
+    email: string,
+    password: string,
+    role: 'user' | 'provider',
+    city?: string,
+    zipCode?: string,
+    department?: string,
+    extra?: SignUpExtra
+  ) => {
     setError(null);
     setIsLoading(true);
     try {
       const response = await fetch(`${API_BASE_URL}/auth/signup`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name, email, password, role, city, zipCode, department }),
+        body: JSON.stringify({
+          name,
+          email,
+          password,
+          role,
+          city,
+          zipCode,
+          department,
+          accountType: extra?.accountType,
+          siret: extra?.siret,
+          intentRole: extra?.intentRole,
+        }),
       });
 
       const data = await response.json();
@@ -421,9 +483,16 @@ const App: React.FC = () => {
           console.warn("Could not fetch service requests on signup auto-login", reqError);
         }
 
-        // Navigate based on role (everyone goes to Home except admin)
+        // Resume pending intent if any, otherwise follow signup intent or Home
         if (user.role === 'admin') {
+          setPendingScreen(null);
           navigateTo(Screen.Dashboard);
+        } else if (pendingScreen !== null) {
+          const target = pendingScreen;
+          setPendingScreen(null);
+          navigateTo(target);
+        } else if (extra?.intentRole === 'provider') {
+          navigateTo(Screen.Offer);
         } else {
           navigateTo(Screen.Home);
         }
@@ -438,17 +507,29 @@ const App: React.FC = () => {
     } finally {
       setIsLoading(false);
     }
-  }, [navigateTo]);
+  }, [navigateTo, pendingScreen]);
 
-  const handlePublishRequest = useCallback(async (title: string, category: string, description: string, budget?: number, zipCode?: string, city?: string, department?: string) => {
+  const handlePublishRequest = useCallback(async (
+    title: string,
+    category: string,
+    description: string,
+    budget?: number,
+    zipCode?: string,
+    city?: string,
+    department?: string,
+    desiredDate?: string,
+    latitude?: number,
+    longitude?: number
+  ) => {
     const response = await fetchWithAuth(`${API_BASE_URL}/servicerequests`, {
       method: 'POST',
-      body: JSON.stringify({ title, category, description, budget, zipCode, city, department }),
+      body: JSON.stringify({ title, category, description, budget, desiredDate, zipCode, city, department, latitude, longitude }),
     });
     const data = await response.json();
     if (!response.ok) {
       throw new Error(data.error || 'Failed to publish service request.');
     }
+    setPrefilledRequest(null);
     console.log('Service request created:', data);
 
     // Refresh the list of service requests
@@ -463,10 +544,21 @@ const App: React.FC = () => {
     }
   }, [fetchWithAuth]);
 
-  const handlePublishService = useCallback(async (title: string, description: string, category: string, price: number, zipCode?: string, city?: string, department?: string) => {
+  const handlePublishService = useCallback(async (
+    title: string,
+    description: string,
+    category: string,
+    price: number,
+    zipCode?: string,
+    city?: string,
+    department?: string,
+    priceUnit?: PriceUnit,
+    latitude?: number,
+    longitude?: number
+  ) => {
     const response = await fetchWithAuth(`${API_BASE_URL}/services`, {
       method: 'POST',
-      body: JSON.stringify({ title, description, category, price, zipCode, city, department }),
+      body: JSON.stringify({ title, description, category, price, priceUnit, zipCode, city, department, latitude, longitude }),
     });
     const data = await response.json();
     if (!response.ok) {
@@ -511,7 +603,7 @@ const App: React.FC = () => {
 
   const handleSelectService = useCallback((service: Service) => {
     setSelectedService(service);
-    navigateTo(Screen.ServiceDetail, true, { serviceId: service.id });
+    navigateTo(Screen.ServiceDetail, true, { serviceId: service.id, serviceTitle: service.title });
   }, [navigateTo]);
 
   const handleSelectConversation = useCallback(async (conversation: Conversation) => {
@@ -654,20 +746,13 @@ const App: React.FC = () => {
   }, [currentUser, fetchWithAuth]);
 
   const renderScreen = () => {
-    if (isLoading && !currentUser) {
-      return (
-        <div className="flex items-center justify-center h-full">
-          <p className="text-lg text-gray-500">Chargement...</p>
-        </div>
-      );
-    }
-
     switch (currentScreen) {
       case Screen.Landing:
         return (
           <LandingScreen
             navigateTo={navigateTo}
             services={services}
+            isLoading={isLoading}
             onSelectService={handleSelectService}
             onSelectCategory={handleCategorySelect}
             onQuickSearch={handleQuickSearchFromLanding}
@@ -685,10 +770,30 @@ const App: React.FC = () => {
         if (!currentUser) { navigateTo(Screen.Find); setAuthModal('login'); return null; }
         return <HomeScreen navigateTo={navigateTo} user={currentUser} providers={providers} services={services} onSelectService={handleSelectService} onSelectCategory={handleCategorySelect} filterLocation={filterLocation} />;
       case Screen.Find:
-        return <FindServiceScreen services={services} navigateTo={navigateTo} onSelectService={handleSelectService} initialCategory={selectedCategory} user={currentUser} searchTerm={searchTerm} onSearchChange={setSearchTerm} filterLocation={filterLocation} onLocationChange={setFilterLocation} />;
+        return (
+          <FindServiceScreen
+            services={services}
+            isLoading={isLoading}
+            navigateTo={navigateTo}
+            onSelectService={handleSelectService}
+            onCreatePrefilledRequest={handleCreatePrefilledRequest}
+            initialCategory={selectedCategory}
+            user={currentUser}
+            searchTerm={searchTerm}
+            onSearchChange={setSearchTerm}
+            filterLocation={filterLocation}
+            onLocationChange={setFilterLocation}
+          />
+        );
       case Screen.Offer:
-        if (!currentUser) { navigateTo(Screen.Find); setAuthModal('signup'); return null; }
-        return <OfferServiceScreen navigateTo={navigateTo} onPublishService={handlePublishService} />;
+        return (
+          <OfferServiceScreen
+            navigateTo={navigateTo}
+            user={currentUser}
+            onRequestAuth={(mode) => requestAuthWithIntent(mode, Screen.Offer)}
+            onPublishService={handlePublishService}
+          />
+        );
       case Screen.Profile:
         if (!currentUser) { navigateTo(Screen.Find); setAuthModal('login'); return null; }
         const profileUnreadCount = conversations.filter(c => c.unread).length;
@@ -699,15 +804,25 @@ const App: React.FC = () => {
         if (!selectedService) {
           if (pendingServiceId || isLoading) {
             return (
-              <div className="flex items-center justify-center h-full">
-                <p className="text-lg text-gray-500">Chargement de l'annonce...</p>
+              <div className="p-4 space-y-4 animate-pulse">
+                <div className="h-8 w-1/2 bg-gray-200 rounded-lg"></div>
+                <div className="h-6 w-1/3 bg-gray-200 rounded-lg"></div>
+                <div className="h-32 w-full bg-white rounded-xl"></div>
               </div>
             );
           }
           navigateTo(Screen.Find);
           return null;
         }
-        return <ServiceDetailScreen service={selectedService} navigateTo={navigateTo} onStartConversation={handleStartConversation} user={currentUser} />;
+        return (
+          <ServiceDetailScreen
+            service={selectedService}
+            navigateTo={navigateTo}
+            onStartConversation={handleStartConversation}
+            user={currentUser}
+            filterLocation={filterLocation}
+          />
+        );
       case Screen.Messages:
         if (!currentUser) { navigateTo(Screen.Find); setAuthModal('login'); return null; }
         return <MessagesScreen conversations={conversations} onSelectConversation={handleSelectConversation} currentUser={currentUser} />;
@@ -716,15 +831,35 @@ const App: React.FC = () => {
         return <ChatScreen conversation={selectedConversation} currentUser={currentUser} navigateTo={navigateTo} onSendMessage={handleSendMessage} />;
       case Screen.ProviderDashboard:
         // Now unified as general "Requests View" for everyone
-        return <ProviderDashboardScreen serviceRequests={serviceRequests} navigateTo={navigateTo} onRespond={handleRespondToRequest} initialCategory={selectedCategory} user={currentUser} filterLocation={filterLocation} onLocationChange={setFilterLocation} />;
+        return (
+          <ProviderDashboardScreen
+            serviceRequests={serviceRequests}
+            isLoading={isLoading}
+            navigateTo={navigateTo}
+            onRespond={handleRespondToRequest}
+            initialCategory={selectedCategory}
+            user={currentUser}
+            filterLocation={filterLocation}
+            onLocationChange={setFilterLocation}
+          />
+        );
       case Screen.ProviderHome:
         // No longer used, redirecting to Home if somehow reached
         if (!currentUser) { navigateTo(Screen.Find); setAuthModal('login'); return null; }
         navigateTo(Screen.Home);
         return null;
       case Screen.RequestService:
-        if (!currentUser) { navigateTo(Screen.Find); setAuthModal('signup'); return null; }
-        return <RequestServiceScreen navigateTo={navigateTo} onPublish={handlePublishRequest} />;
+        return (
+          <RequestServiceScreen
+            navigateTo={navigateTo}
+            user={currentUser}
+            onRequestAuth={(mode) => requestAuthWithIntent(mode, Screen.RequestService)}
+            initialQuery={prefilledRequest?.query}
+            initialCategory={prefilledRequest?.category}
+            initialLocation={prefilledRequest?.location || filterLocation}
+            onPublish={handlePublishRequest}
+          />
+        );
       case Screen.AccountSettings:
         if (!currentUser) { navigateTo(Screen.Find); setAuthModal('login'); return null; }
         console.log('App: Rendering AccountSettingsScreen');

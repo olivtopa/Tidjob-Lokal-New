@@ -1,35 +1,46 @@
-import React, { useState } from 'react';
-import { Screen, Service } from '../types';
+import React, { useState, useMemo } from 'react';
+import { LocationFilter, Screen, Service } from '../types';
 import { SERVICE_CATEGORIES } from '../constants';
 import { formatPrice } from '../utils/formatters';
+import LocationAutocomplete from '../components/LocationAutocomplete';
 
 interface LandingScreenProps {
   navigateTo: (screen: Screen) => void;
   services?: Service[];
+  isLoading?: boolean;
   onSelectService?: (service: Service) => void;
   onSelectCategory?: (category: string) => void;
-  onQuickSearch?: (query: string) => void;
+  onQuickSearch?: (query: string, location?: LocationFilter | null) => void;
 }
 
 const LandingScreen: React.FC<LandingScreenProps> = ({
   navigateTo,
   services = [],
+  isLoading = false,
   onSelectService,
   onSelectCategory,
   onQuickSearch,
 }) => {
   const [quickQuery, setQuickQuery] = useState('');
+  const [quickLocation, setQuickLocation] = useState<LocationFilter | null>(null);
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (onQuickSearch) {
-      onQuickSearch(quickQuery.trim());
+      onQuickSearch(quickQuery.trim(), quickLocation);
     } else {
       navigateTo(Screen.Find);
     }
   };
 
   const featuredServices = services.slice(0, 3);
+
+  const activeCities = useMemo(() => {
+    const cities = Array.from(
+      new Set(services.map((s) => s.city).filter((c): c is string => Boolean(c && c.trim())))
+    );
+    return cities.slice(0, 4);
+  }, [services]);
 
   return (
     <div className="min-h-full bg-gray-950 text-white relative overflow-y-auto">
@@ -43,36 +54,48 @@ const LandingScreen: React.FC<LandingScreenProps> = ({
           </div>
 
           <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-teal-500/20 border border-teal-400/30 text-teal-300 text-xs font-semibold mb-3">
-            100 % gratuit · Sans commission · Paiement direct
+            Inscription et publication gratuites · Paiement convenu directement
           </span>
 
           <h1 className="text-4xl font-extrabold text-white tracking-tight mb-2">
             Tidjob Lokal
           </h1>
-          <p className="text-base font-medium text-teal-300 mb-3">
+          <p className="text-base font-medium text-teal-300 mb-2">
             Trouvez de l'aide ou proposez vos services près de chez vous
           </p>
-          <p className="text-sm text-gray-300 max-w-sm leading-relaxed">
-            Mise en relation directe entre voisins et prestataires locaux pour tous vos besoins du quotidien.
+          <p className="text-xs text-gray-300 max-w-sm leading-relaxed">
+            {activeCities.length > 0
+              ? `Annonces actives notamment à ${activeCities.join(', ')} et partout près de chez vous.`
+              : 'Mise en relation directe entre voisins et prestataires locaux pour tous vos besoins du quotidien.'}
           </p>
         </div>
 
-        {/* Quick Search */}
-        <form onSubmit={handleSearchSubmit} className="flex gap-2">
+        {/* Quick Search: Service + City */}
+        <form onSubmit={handleSearchSubmit} className="space-y-2.5 bg-white/5 border border-white/10 p-3 rounded-2xl">
           <input
             type="text"
             value={quickQuery}
             onChange={(e) => setQuickQuery(e.target.value)}
-            placeholder="Ex : Ménage, Bricolage, Jardinage..."
+            placeholder="Quel service ? Ex : Ménage, Bricolage, Jardinage..."
             aria-label="Rechercher un service"
-            className="flex-1 px-4 py-3 rounded-xl bg-white text-gray-900 placeholder-gray-400 text-sm focus:outline-none focus:ring-2 focus:ring-teal-400 shadow-md"
+            className="w-full px-4 py-3 rounded-xl bg-white text-gray-900 placeholder-gray-400 text-sm focus:outline-none focus:ring-2 focus:ring-teal-400 shadow-sm"
           />
-          <button
-            type="submit"
-            className="px-4 py-3 rounded-xl bg-teal-500 hover:bg-teal-600 text-white font-bold text-sm transition shadow-md shrink-0"
-          >
-            Chercher
-          </button>
+          <div className="flex gap-2">
+            <div className="flex-1 z-30">
+              <LocationAutocomplete
+                value={quickLocation ? `${quickLocation.city} (${quickLocation.zipCode})` : ''}
+                onSelect={(loc) => setQuickLocation(loc)}
+                onClear={() => setQuickLocation(null)}
+                placeholder="Ville ou code postal..."
+              />
+            </div>
+            <button
+              type="submit"
+              className="px-4 py-3 rounded-xl bg-teal-500 hover:bg-teal-600 text-white font-bold text-sm transition shadow-md shrink-0"
+            >
+              Chercher
+            </button>
+          </div>
         </form>
 
         {/* Primary & Secondary CTAs */}
@@ -125,20 +148,34 @@ const LandingScreen: React.FC<LandingScreenProps> = ({
           </div>
         </div>
 
-        {/* Real Service Examples */}
-        {featuredServices.length > 0 && (
-          <div>
-            <div className="flex items-center justify-between mb-2.5">
-              <h2 className="text-xs font-bold uppercase tracking-wider text-gray-400">
-                Exemples d'offres publiées
-              </h2>
-              <button
-                onClick={() => navigateTo(Screen.Find)}
-                className="text-xs text-teal-400 hover:underline font-semibold"
-              >
-                Tout voir →
-              </button>
+        {/* Real Service Examples or Localized Skeleton */}
+        <div>
+          <div className="flex items-center justify-between mb-2.5">
+            <h2 className="text-xs font-bold uppercase tracking-wider text-gray-400">
+              Exemples d'offres publiées
+            </h2>
+            <button
+              onClick={() => navigateTo(Screen.Find)}
+              className="text-xs text-teal-400 hover:underline font-semibold"
+            >
+              Tout voir →
+            </button>
+          </div>
+
+          {isLoading && featuredServices.length === 0 ? (
+            <div className="space-y-2.5" aria-label="Chargement des offres">
+              {[1, 2, 3].map((n) => (
+                <div key={n} className="bg-white/10 border border-white/10 rounded-xl p-3.5 animate-pulse flex justify-between items-center">
+                  <div className="space-y-2 flex-1">
+                    <div className="h-2.5 w-20 bg-white/20 rounded"></div>
+                    <div className="h-3.5 w-44 bg-white/20 rounded"></div>
+                    <div className="h-2.5 w-28 bg-white/15 rounded"></div>
+                  </div>
+                  <div className="h-4 w-16 bg-teal-400/30 rounded"></div>
+                </div>
+              ))}
             </div>
+          ) : featuredServices.length > 0 ? (
             <div className="space-y-2.5">
               {featuredServices.map((service) => (
                 <button
@@ -156,13 +193,13 @@ const LandingScreen: React.FC<LandingScreenProps> = ({
                     )}
                   </div>
                   <span className="text-sm font-extrabold text-teal-300 shrink-0">
-                    {formatPrice(service.price)}
+                    {formatPrice(service.price, service.priceUnit)}
                   </span>
                 </button>
               ))}
             </div>
-          </div>
-        )}
+          ) : null}
+        </div>
 
         {/* Auth & Legal Footer */}
         <div className="pt-2 border-t border-white/10 text-center space-y-3">

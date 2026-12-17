@@ -19,6 +19,10 @@ const ServiceRequest = sequelize.define('ServiceRequest', {
     type: DataTypes.FLOAT,
     allowNull: true
   },
+  desiredDate: {
+    type: DataTypes.STRING,
+    allowNull: true
+  },
   status: {
     type: DataTypes.ENUM('open', 'in_progress', 'completed'),
     defaultValue: 'open'
@@ -33,6 +37,14 @@ const ServiceRequest = sequelize.define('ServiceRequest', {
   },
   department: {
     type: DataTypes.STRING,
+    allowNull: true
+  },
+  latitude: {
+    type: DataTypes.FLOAT,
+    allowNull: true
+  },
+  longitude: {
+    type: DataTypes.FLOAT,
     allowNull: true
   },
   providerId: { // providerId to track who is assigned/realizing the request

@@ -42,6 +42,20 @@ const User = sequelize.define('User', {
     type: DataTypes.STRING,
     allowNull: true
   },
+  accountType: {
+    type: DataTypes.STRING,
+    allowNull: true,
+    defaultValue: 'particulier'
+  },
+  siret: {
+    type: DataTypes.STRING,
+    allowNull: true
+  },
+  intentRole: {
+    type: DataTypes.STRING,
+    allowNull: true,
+    defaultValue: 'client'
+  },
   resetPasswordToken: {
     type: DataTypes.STRING,
     allowNull: true
