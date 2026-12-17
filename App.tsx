@@ -2,6 +2,7 @@ import React, { useState, useCallback, useEffect } from 'react';
 import { Screen, User, Service, Conversation, Message, ServiceRequest, Provider, LocationFilter, PriceUnit } from './types';
 import { registerServiceWorker } from './utils/notification';
 import { getPathForScreen, parseLocationPath, getTitleForScreen, getDescriptionForScreen } from './utils/routing';
+import { trackEvent } from './utils/analytics';
 
 import LandingScreen from './screens/LandingScreen';
 import LoginScreen from './screens/LoginScreen';
@@ -476,6 +477,7 @@ const App: React.FC = () => {
 
         setCurrentUser(user);
         setAuthModal(null); // Fermer la modal après inscription réussie
+        trackEvent('signup_completed', { city: user.city, userId: user.id });
 
         // Fetch service requests
         try {
@@ -540,6 +542,7 @@ const App: React.FC = () => {
       throw new Error(data.error || 'Failed to publish service request.');
     }
     setPrefilledRequest(null);
+    trackEvent('request_published', { category, city, targetId: String(data.id), userId: currentUser?.id });
     console.log('Service request created:', data);
 
     // Refresh the list of service requests
@@ -575,6 +578,7 @@ const App: React.FC = () => {
       throw new Error(data.error || 'Failed to publish service.');
     }
     console.log('Service created:', data);
+    trackEvent('service_published', { category, city, targetId: String(data.id), userId: currentUser?.id });
 
     // Refresh the list of services
     try {
@@ -682,6 +686,7 @@ const App: React.FC = () => {
         }
       });
       setSelectedConversation(newConversation);
+      trackEvent('message_sent', { targetId: String(service.id), category: service.category, city: service.city, userId: currentUser?.id });
       navigateTo(Screen.Chat);
 
     } catch (error: any) {
@@ -721,6 +726,7 @@ const App: React.FC = () => {
         }
       });
       setSelectedConversation(newConversation);
+      trackEvent('message_sent', { targetId: String(service.id), category: service.category, city: service.city, userId: currentUser?.id });
       navigateTo(Screen.Chat);
 
     } catch (error: any) {

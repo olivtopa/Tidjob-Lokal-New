@@ -1,4 +1,4 @@
-const { User, Service, ServiceRequest, Review } = require('../models');
+const { User, Service, ServiceRequest, Review, Conversation, Message } = require('../models');
 
 // @desc    Fetch all providers
 // @route   GET /api/providers
@@ -55,7 +55,7 @@ const getProviderById = async (req, res) => {
       return res.status(404).json({ error: 'Profil prestataire introuvable.' });
     }
 
-    const [services, reviews, completedMissionsCount] = await Promise.all([
+    const [services, reviews, completedMissionsCount, providerConversations] = await Promise.all([
       Service.findAll({
         where: { providerId: user.id },
         include: [
@@ -73,8 +73,34 @@ const getProviderById = async (req, res) => {
       }),
       ServiceRequest.count({
         where: { providerId: user.id, status: 'completed' }
+      }),
+      Conversation.findAll({
+        where: { providerId: user.id },
+        include: [{ association: 'messages', attributes: ['senderId', 'createdAt'] }],
+        limit: 50
       })
     ]);
+
+    // Compute average first-response time in minutes when measurable
+    const responseDelaysMinutes = [];
+    for (const conv of providerConversations) {
+      const msgs = (conv.messages || []).slice().sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt));
+      const firstClientMsg = msgs.find((m) => Number(m.senderId) !== Number(user.id));
+      if (!firstClientMsg) continue;
+      const firstProviderReply = msgs.find(
+        (m) => Number(m.senderId) === Number(user.id) && new Date(m.createdAt) >= new Date(firstClientMsg.createdAt)
+      );
+      if (firstProviderReply) {
+        const diffMin = (new Date(firstProviderReply.createdAt) - new Date(firstClientMsg.createdAt)) / 60000;
+        if (diffMin >= 0 && diffMin <= 60 * 24 * 14) {
+          responseDelaysMinutes.push(diffMin);
+        }
+      }
+    }
+    const avgResponseMinutes =
+      responseDelaysMinutes.length > 0
+        ? Math.round(responseDelaysMinutes.reduce((a, b) => a + b, 0) / responseDelaysMinutes.length)
+        : null;
 
     const reviewsCount = reviews.length;
     const avgRating =
@@ -99,6 +125,7 @@ const getProviderById = async (req, res) => {
       completedMissionsCount,
       rating: avgRating,
       reviewsCount,
+      avgResponseMinutes,
       services,
       reviews
     });

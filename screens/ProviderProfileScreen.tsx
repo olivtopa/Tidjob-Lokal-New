@@ -233,6 +233,16 @@ const ProviderProfileScreen: React.FC<ProviderProfileScreenProps> = ({
               {memberSince && (
                 <p className="text-xs text-gray-400 mt-0.5">Membre depuis {memberSince}</p>
               )}
+              {profile.avgResponseMinutes !== null && profile.avgResponseMinutes !== undefined && (
+                <p className="text-xs font-semibold text-emerald-700 mt-1">
+                  ⚡{' '}
+                  {profile.avgResponseMinutes < 60
+                    ? 'Répond généralement en moins d’1 h'
+                    : profile.avgResponseMinutes < 24 * 60
+                    ? `Répond généralement en ~${Math.round(profile.avgResponseMinutes / 60)} h`
+                    : `Répond généralement en ~${Math.round(profile.avgResponseMinutes / (24 * 60))} j`}
+                </p>
+              )}
             </div>
           </div>
 

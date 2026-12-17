@@ -1,8 +1,9 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { LocationFilter, Screen, Service, User } from '../types';
 import { API_BASE_URL } from '../constants';
 import { formatPrice, formatRelativeDate, haversineDistanceKm, formatDistance } from '../utils/formatters';
 import { getServicePath } from '../utils/routing';
+import { trackEvent } from '../utils/analytics';
 
 interface ServiceDetailScreenProps {
   service: Service;
@@ -29,6 +30,15 @@ const ServiceDetailScreen: React.FC<ServiceDetailScreenProps> = ({
   const contactInputRef = useRef<HTMLTextAreaElement>(null);
 
   const { title, description, price, priceUnit, provider, category } = service;
+
+  useEffect(() => {
+    trackEvent('service_view', {
+      targetId: String(service.id),
+      category: service.category,
+      city: service.city,
+      userId: user?.id,
+    });
+  }, [service.id]);
 
   const canonicalUrl = `${window.location.origin}${getServicePath(service)}`;
   const shareText = `${title}${service.city ? ` à ${service.city}` : ''} (${formatPrice(price, priceUnit)}) sur Tidjob Lokal`;
@@ -65,6 +75,12 @@ const ServiceDetailScreen: React.FC<ServiceDetailScreenProps> = ({
   };
 
   const handleScrollToContact = () => {
+    trackEvent('contact_click', {
+      targetId: String(service.id),
+      category: service.category,
+      city: service.city,
+      userId: user?.id,
+    });
     contactInputRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     setTimeout(() => contactInputRef.current?.focus(), 300);
   };

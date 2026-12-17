@@ -312,3 +312,80 @@ exports.toggleSuspendUser = async (req, res) => {
         res.status(500).json({ message: 'Error toggling user suspension' });
     }
 };
+
+exports.getWeeklyKpi = async (req, res) => {
+    try {
+        const { Op } = require('sequelize');
+        const { AnalyticsEvent, SearchAlert } = require('../models');
+        const now = new Date();
+        const sevenDaysAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+
+        const [activeServices, activeRequests, weeklyEvents, weeklySignups, weeklyAlerts, totalAlerts] = await Promise.all([
+            Service.findAll({
+                where: {
+                    [Op.or]: [{ expiresAt: null }, { expiresAt: { [Op.gt]: now } }]
+                },
+                attributes: ['id', 'city', 'category']
+            }),
+            ServiceRequest.findAll({
+                where: { status: { [Op.ne]: 'completed' } },
+                attributes: ['id', 'city', 'category']
+            }),
+            AnalyticsEvent.findAll({
+                where: { createdAt: { [Op.gte]: sevenDaysAgo } },
+                attributes: ['eventType', 'resultCount', 'city', 'category']
+            }),
+            User.count({
+                where: { createdAt: { [Op.gte]: sevenDaysAgo }, role: { [Op.ne]: 'admin' } }
+            }),
+            SearchAlert.count({
+                where: { createdAt: { [Op.gte]: sevenDaysAgo } }
+            }),
+            SearchAlert.count()
+        ]);
+
+        const countBy = (items, field) => {
+            const map = {};
+            for (const item of items) {
+                const key = item[field] || 'Non renseigné';
+                map[key] = (map[key] || 0) + 1;
+            }
+            return Object.entries(map)
+                .map(([name, count]) => ({ name, count }))
+                .sort((a, b) => b.count - a.count)
+                .slice(0, 8);
+        };
+
+        const searchEvents = weeklyEvents.filter((e) => e.eventType === 'search');
+        const zeroResultSearches = searchEvents.filter((e) => e.resultCount === 0).length;
+        const totalSearches = searchEvents.length;
+        const zeroResultRate = totalSearches > 0 ? Math.round((zeroResultSearches / totalSearches) * 100) : 0;
+        const matchRate = totalSearches > 0 ? 100 - zeroResultRate : 0;
+
+        const countEvent = (type) => weeklyEvents.filter((e) => e.eventType === type).length;
+
+        res.json({
+            periodDays: 7,
+            activeServicesCount: activeServices.length,
+            activeRequestsCount: activeRequests.length,
+            servicesByCity: countBy(activeServices, 'city'),
+            servicesByCategory: countBy(activeServices, 'category'),
+            requestsByCity: countBy(activeRequests, 'city'),
+            weekly: {
+                searches: totalSearches,
+                zeroResultSearches,
+                zeroResultRate,
+                matchRate,
+                serviceViews: countEvent('service_view'),
+                contactClicks: countEvent('contact_click'),
+                messagesSent: countEvent('message_sent'),
+                signups: weeklySignups,
+                alertsCreated: weeklyAlerts,
+                totalAlerts
+            }
+        });
+    } catch (error) {
+        console.error('Error computing weekly KPI:', error);
+        res.status(500).json({ message: 'Error computing weekly KPI' });
+    }
+};

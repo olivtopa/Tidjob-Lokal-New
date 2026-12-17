@@ -19,5 +19,6 @@ router.delete('/services/:id', adminController.deleteService);
 router.delete('/requests/:id', adminController.deleteRequest);
 router.get('/reports', adminController.getReports);
 router.put('/reports/:id', adminController.updateReport);
+router.get('/weekly-kpi', adminController.getWeeklyKpi);
 
 module.exports = router;

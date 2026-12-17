@@ -9,6 +9,7 @@ const Subscription = require('./Subscription');
 const SearchAlert = require('./SearchAlert');
 const Review = require('./Review');
 const Report = require('./Report');
+const AnalyticsEvent = require('./AnalyticsEvent');
 
 const LoginLog = require('./LoginLog');
 
@@ -64,6 +65,7 @@ const db = {
   SearchAlert,
   Review,
   Report,
+  AnalyticsEvent,
   LoginLog
 };
 

@@ -6,13 +6,16 @@ const {
   getServiceById,
   createService,
   updateService,
-  deleteService
+  deleteService,
+  renewService
 } = require('../controllers/servicesController');
 const { protect } = require('../middleware/authMiddleware');
 
 router.route('/')
   .get(getServices)
   .post(protect, createService);
+
+router.post('/:id/renew', protect, renewService);
 
 router.route('/:id')
   .get(getServiceById)

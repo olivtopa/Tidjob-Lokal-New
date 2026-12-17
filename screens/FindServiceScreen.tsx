@@ -2,6 +2,7 @@ import React, { useState, useMemo, useEffect } from 'react';
 import { LocationFilter, Screen, Service, User } from '../types';
 import { API_BASE_URL, SERVICE_CATEGORIES } from '../constants';
 import LocationAutocomplete from '../components/LocationAutocomplete';
+import { trackEvent } from '../utils/analytics';
 import {
   normalizeText,
   formatPrice,
@@ -275,6 +276,22 @@ const FindServiceScreen: React.FC<FindServiceScreenProps> = ({
     });
   }, [services, searchTerm, selectedCategory, filterLocation, radiusKm, sortBy]);
 
+  // Track debounced search events (including zero-result searches)
+  useEffect(() => {
+    const trimmed = searchTerm.trim();
+    if (!trimmed && selectedCategory === 'Tous' && !filterLocation) return;
+    const timer = setTimeout(() => {
+      trackEvent('search', {
+        query: trimmed || undefined,
+        category: selectedCategory !== 'Tous' ? selectedCategory : undefined,
+        city: filterLocation?.city,
+        resultCount: filteredWithDistance.length,
+        userId: user?.id,
+      });
+    }, 900);
+    return () => clearTimeout(timer);
+  }, [searchTerm, selectedCategory, filterLocation, filteredWithDistance.length, user?.id]);
+
   const handleCreateAlert = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!alertEmail.trim()) return;
@@ -300,6 +317,12 @@ const FindServiceScreen: React.FC<FindServiceScreenProps> = ({
       }
       setAlertStatus('saved');
       setAlertFeedback(data.message || 'Alerte créée ! Vous serez prévenu dès qu’une offre arrive.');
+      trackEvent('alert_created', {
+        query: searchTerm.trim() || undefined,
+        category: selectedCategory !== 'Tous' ? selectedCategory : undefined,
+        city: filterLocation?.city,
+        userId: user?.id,
+      });
     } catch (err: any) {
       setAlertStatus('error');
       setAlertFeedback(err.message || 'Impossible de créer l’alerte pour le moment.');

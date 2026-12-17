@@ -44,6 +44,14 @@ const Service = sequelize.define('Service', {
     type: DataTypes.FLOAT,
     allowNull: true
   },
+  expiresAt: {
+    type: DataTypes.DATE,
+    allowNull: true
+  },
+  lastRenewedAt: {
+    type: DataTypes.DATE,
+    allowNull: true
+  },
   providerId: {
     type: DataTypes.INTEGER,
     allowNull: false

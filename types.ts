@@ -113,6 +113,7 @@ export interface PublicProviderProfile {
   completedMissionsCount: number;
   rating: number;
   reviewsCount: number;
+  avgResponseMinutes?: number | null;
   services: Service[];
   reviews: ReviewItem[];
 }
@@ -144,6 +145,8 @@ export interface Service {
   latitude?: number;
   longitude?: number;
   createdAt?: string;
+  expiresAt?: string;
+  lastRenewedAt?: string;
   serviceRequestId?: string; // Optional, as not all services might originate from a request
 }
 
