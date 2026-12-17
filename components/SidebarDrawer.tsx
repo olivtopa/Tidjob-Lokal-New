@@ -197,6 +197,14 @@ const SidebarDrawer: React.FC<SidebarDrawerProps> = ({
             </div>
 
             <button
+              onClick={() => handleNav(Screen.TrustSafety)}
+              className="w-full flex items-center gap-3 px-3 py-2 rounded-xl text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors"
+            >
+              <span className="text-lg">🛡️</span>
+              <span>Confiance & sécurité</span>
+            </button>
+
+            <button
               onClick={() => handleNav(Screen.HelpCenter)}
               className="w-full flex items-center gap-3 px-3 py-2 rounded-xl text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors"
             >

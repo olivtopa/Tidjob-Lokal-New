@@ -213,7 +213,11 @@ const LandingScreen: React.FC<LandingScreenProps> = ({
               S'inscrire
             </button>
           </div>
-          <div className="flex items-center justify-center gap-4 text-xs text-gray-400">
+          <div className="flex items-center justify-center flex-wrap gap-3 text-xs text-gray-400">
+            <button onClick={() => navigateTo(Screen.TrustSafety)} className="hover:text-teal-300 transition">
+              Confiance & sécurité
+            </button>
+            <span>·</span>
             <button onClick={() => navigateTo(Screen.HelpCenter)} className="hover:text-teal-300 transition">
               Centre d'aide & FAQ
             </button>

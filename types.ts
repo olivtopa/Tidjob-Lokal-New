@@ -23,6 +23,8 @@ export enum Screen {
   Dashboard,
   ForgotPassword,
   ResetPassword,
+  ProviderProfile,
+  TrustSafety,
 }
 
 export type PriceUnit = 'prestation' | 'heure' | 'km' | 'a_partir_de' | 'devis';
@@ -47,6 +49,12 @@ export interface User {
   accountType?: 'particulier' | 'pro';
   siret?: string;
   intentRole?: 'client' | 'provider' | 'both';
+  phone?: string;
+  emailVerified?: boolean;
+  phoneVerified?: boolean;
+  identityVerified?: boolean;
+  isSuspended?: boolean;
+  createdAt?: string;
 }
 
 export interface ServiceCategory {
@@ -68,6 +76,57 @@ export interface Provider {
   city?: string;
   zipCode?: string;
   department?: string;
+  emailVerified?: boolean;
+  phoneVerified?: boolean;
+  identityVerified?: boolean;
+  createdAt?: string;
+}
+
+export interface ReviewItem {
+  id: string;
+  rating: number;
+  comment: string;
+  providerReply?: string | null;
+  providerRepliedAt?: string | null;
+  createdAt: string;
+  author: {
+    id: string;
+    name: string;
+    avatarUrl?: string;
+  };
+}
+
+export interface PublicProviderProfile {
+  id: string;
+  name: string;
+  avatarUrl: string;
+  city?: string;
+  zipCode?: string;
+  department?: string;
+  accountType?: 'particulier' | 'pro';
+  siret?: string;
+  emailVerified?: boolean;
+  phoneVerified?: boolean;
+  identityVerified?: boolean;
+  createdAt?: string;
+  servicesCount: number;
+  completedMissionsCount: number;
+  rating: number;
+  reviewsCount: number;
+  services: Service[];
+  reviews: ReviewItem[];
+}
+
+export interface ReportItem {
+  id: string;
+  targetType: 'service' | 'profile' | 'request';
+  targetId: string;
+  targetTitle?: string;
+  reason: string;
+  reporterEmail?: string;
+  status: 'pending' | 'resolved' | 'dismissed';
+  resolutionNote?: string;
+  createdAt: string;
 }
 
 export interface Service {

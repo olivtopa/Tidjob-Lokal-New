@@ -14,7 +14,10 @@ router.get('/requests', adminController.getAllRequests);
 router.get('/services', adminController.getAllServices);
 
 router.delete('/users/:id', adminController.deleteUser);
+router.put('/users/:id/suspend', adminController.toggleSuspendUser);
 router.delete('/services/:id', adminController.deleteService);
 router.delete('/requests/:id', adminController.deleteRequest);
+router.get('/reports', adminController.getReports);
+router.put('/reports/:id', adminController.updateReport);
 
 module.exports = router;

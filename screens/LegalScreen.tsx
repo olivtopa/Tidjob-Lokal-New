@@ -89,41 +89,38 @@ const LegalScreen: React.FC<LegalScreenProps> = ({ navigateTo, user }) => {
           <section id="cgu" className="bg-white rounded-lg shadow-sm p-6">
             <h2 className="text-2xl font-bold text-teal-700 mb-6 border-b pb-2">Conditions Générales d'Utilisation (CGU)</h2>
             <div className="space-y-4 text-gray-700 text-sm leading-relaxed">
-              <p className="font-medium text-gray-500">Dernière mise à jour : 03 Juillet 2026</p>
+              <p className="font-medium text-gray-500">Dernière mise à jour : 17 Décembre 2026</p>
               <p>Les présentes CGU encadrent l'accès et l’utilisation de l'application <strong>Tidjob Lokal</strong>.</p>
 
               <h3 className="text-lg font-semibold text-gray-900 mt-6 mb-2">Article 1 : Mentions Légales</h3>
               <p>Voir section "Mentions Légales" ci-dessus.</p>
 
-              <h3 className="text-lg font-semibold text-gray-900 mt-6 mb-2">Article 2 : Accès à l'application</h3>
-              <p>Tidjob Lokal met en relation des <strong>Clients</strong> et des <strong>Prestataires</strong>. L'accès est gratuit (hors coûts internet à charge de l'utilisateur).</p>
+              <h3 className="text-lg font-semibold text-gray-900 mt-6 mb-2">Article 2 : Accès et Gratuité</h3>
+              <p>Tidjob Lokal met en relation des <strong>Clients</strong> et des <strong>Prestataires</strong> (particuliers ou professionnels). L'inscription, la publication d'annonces et la messagerie sont gratuites pendant la phase de lancement (hors coûts internet). Le paiement des prestations s'effectue directement entre utilisateurs, sans intermédiaire financier de Tidjob Lokal.</p>
 
-              <h3 className="text-lg font-semibold text-gray-900 mt-6 mb-2">Article 3 : Inscription et Compte</h3>
-              <p>L'inscription est requise pour certaines fonctionnalités. L'Utilisateur s'engage à fournir des informations exactes et est responsable de la sécurité de son mot de passe et de son compte.</p>
+              <h3 className="text-lg font-semibold text-gray-900 mt-6 mb-2">Article 3 : Inscription, Statut et Compte</h3>
+              <p>L'inscription est requise pour publier, contacter ou laisser un avis. L'Utilisateur s'engage à fournir des informations exactes (y compris son statut particulier/professionnel et son SIRET le cas échéant) et à préserver la confidentialité de son mot de passe.</p>
 
-              <h3 className="text-lg font-semibold text-gray-900 mt-6 mb-2">Article 4 : Services et Fonctionnement</h3>
-              <p>Services proposés : Inscription, publication de demandes/offres, messagerie. Tidjob Lokal est un intermédiaire technique et n'est pas partie aux contrats entre utilisateurs.</p>
+              <h3 className="text-lg font-semibold text-gray-900 mt-6 mb-2">Article 4 : Contenus interdits & Modération</h3>
+              <p>Sont strictement interdits : activités illégales, vente de biens sans service associé, usurpation d'identité, tarifs trompeurs, spam, harcèlement ou discrimination. Chaque annonce et profil peut être signalé. L'Éditeur se réserve le droit de retirer sans préavis tout contenu non conforme et de suspendre ou supprimer le compte concerné en cas d'abus.</p>
 
-              <h3 className="text-lg font-semibold text-gray-900 mt-6 mb-2">Article 5 : Responsabilités</h3>
+              <h3 className="text-lg font-semibold text-gray-900 mt-6 mb-2">Article 5 : Avis et Droit de réponse</h3>
+              <p>Les utilisateurs connectés peuvent publier un avis honnête et objectif après un échange ou une prestation (un avis maximum par prestataire, auto-évaluation interdite). Le prestataire dispose d'un droit de réponse public. Tout avis diffamatoire ou frauduleux peut être signalé à <a href="mailto:contact@tidjob.com" className="text-teal-600 hover:underline">contact@tidjob.com</a>.</p>
+
+              <h3 className="text-lg font-semibold text-gray-900 mt-6 mb-2">Article 6 : Annulation, Catégories sensibles et Responsabilité</h3>
               <ul className="list-disc pl-5 space-y-1">
-                <li><strong>Utilisateur</strong> : Responsable de ses contenus et du respect des règles de courtoisie.</li>
-                <li><strong>Éditeur</strong> : Non responsable des pannes techniques ou des litiges entre utilisateurs.</li>
+                <li><strong>Rôle d'intermédiaire</strong> : Tidjob Lokal n'est pas partie aux contrats conclus entre utilisateurs et ne saurait être tenu responsable de l'exécution, de l'annulation ou du règlement des prestations.</li>
+                <li><strong>Catégories sensibles</strong> : pour la garde d'enfant, le covoiturage, les travaux réglementés ou le bien-être, les utilisateurs s'engagent à vérifier mutuellement les qualifications, assurances, agréments et obligations déclaratives (ex. CESU, SIRET) applicables.</li>
               </ul>
 
-              <h3 className="text-lg font-semibold text-gray-900 mt-6 mb-2">Article 6 : Propriété Intellectuelle</h3>
+              <h3 className="text-lg font-semibold text-gray-900 mt-6 mb-2">Article 7 : Propriété Intellectuelle</h3>
               <p>Tous les contenus de l'application sont protégés par le droit d'auteur. Reproduction interdite sans autorisation.</p>
 
-              <h3 className="text-lg font-semibold text-gray-900 mt-6 mb-2">Article 7 : Données Personnelles</h3>
-              <p>Régies par la Politique de Confidentialité (voir ci-dessous).</p>
+              <h3 className="text-lg font-semibold text-gray-900 mt-6 mb-2">Article 8 : Données Personnelles & Cookies</h3>
+              <p>Régies par la Politique de Confidentialité ci-dessous. Le choix relatif aux cookies non essentiels est recueilli via le bandeau dédié.</p>
 
-              <h3 className="text-lg font-semibold text-gray-900 mt-6 mb-2">Article 8 : Liens Hypertextes</h3>
-              <p>L'application peut contenir des liens vers des sites tiers dont nous ne sommes pas responsables.</p>
-
-              <h3 className="text-lg font-semibold text-gray-900 mt-6 mb-2">Article 9 : Cookies</h3>
-              <p>Des cookies peuvent s'installer pour le bon fonctionnement et la mesure d'audience. Paramétrable via le navigateur.</p>
-
-              <h3 className="text-lg font-semibold text-gray-900 mt-6 mb-2">Article 10 : Droit Applicable</h3>
-              <p>Législation française. Tribunaux français compétents.</p>
+              <h3 className="text-lg font-semibold text-gray-900 mt-6 mb-2">Article 9 : Droit Applicable & Médiation</h3>
+              <p>Législation française. En cas de litige, une solution amiable est recherchée en priorité via <a href="mailto:contact@tidjob.com" className="text-teal-600 hover:underline">contact@tidjob.com</a> avant toute saisine des tribunaux français compétents.</p>
             </div>
           </section>
 
@@ -131,39 +128,39 @@ const LegalScreen: React.FC<LegalScreenProps> = ({ navigateTo, user }) => {
           <section id="privacy" className="bg-white rounded-lg shadow-sm p-6">
             <h2 className="text-2xl font-bold text-teal-700 mb-6 border-b pb-2">Politique de Confidentialité</h2>
             <div className="space-y-4 text-gray-700 text-sm leading-relaxed">
-              <p className="font-medium text-gray-500">Dernière mise à jour : 03 Juillet 2026</p>
-              <p><strong>Tidjob Lokal</strong> traite vos données personnelles conformément au RGPD.</p>
+              <p className="font-medium text-gray-500">Dernière mise à jour : 17 Décembre 2026</p>
+              <p><strong>Tidjob Lokal</strong> traite vos données personnelles conformément au RGPD (Règlement UE 2016/679) et à la loi Informatique et Libertés.</p>
 
               <h3 className="text-lg font-semibold text-gray-900 mt-6 mb-2">1. Responsable du Traitement</h3>
-              <p>Tidjob Lokal (Entreprise Individuelle, SIREN 527 491 054), Oissel, France — contact : <a href="mailto:contact@tidjob.com" className="text-teal-600 hover:underline">contact@tidjob.com</a>.</p>
+              <p>Tidjob Lokal (Entreprise Individuelle, SIREN 527 491 054), Oissel (76350), France — contact : <a href="mailto:contact@tidjob.com" className="text-teal-600 hover:underline">contact@tidjob.com</a>.</p>
 
-              <h3 className="text-lg font-semibold text-gray-900 mt-6 mb-2">2. Données Collectées</h3>
+              <h3 className="text-lg font-semibold text-gray-900 mt-6 mb-2">2. Données Réellement Collectées</h3>
               <ul className="list-disc pl-5 space-y-1">
-                <li>Identification : Nom, prénom, photo de profil.</li>
-                <li>Contact : Email.</li>
-                <li>Localisation : Ville, code postal, département.</li>
-                <li>Profil : Rôle, mot de passe (haché).</li>
-                <li>Technique : IP, logs.</li>
-                <li>Contenu : Annonces, messages.</li>
+                <li><strong>Identification :</strong> nom, prénom, photo de profil, statut particulier/pro et numéro SIRET (si fourni).</li>
+                <li><strong>Contact :</strong> adresse email, numéro de téléphone (si renseigné).</li>
+                <li><strong>Localisation :</strong> ville, code postal, département et coordonnées de la commune (via l'API officielle geo.api.gouv.fr).</li>
+                <li><strong>Contenu & activité :</strong> offres, demandes, avis, alertes de recherche, signalements et messages échangés.</li>
+                <li><strong>Technique :</strong> mot de passe haché, journaux de connexion et sécurité.</li>
               </ul>
 
-              <h3 className="text-lg font-semibold text-gray-900 mt-6 mb-2">3. Finalités</h3>
-              <p>Gestion de compte, mise en relation, support, sécurité, amélioration du service.</p>
+              <h3 className="text-lg font-semibold text-gray-900 mt-6 mb-2">3. Finalités & Bases Légales</h3>
+              <p>Exécution du contrat (gestion du compte, mise en relation, messagerie, avis), consentement (alertes email, cookies non essentiels), intérêt légitime (modération, lutte contre la fraude) et obligations légales.</p>
 
-              <h3 className="text-lg font-semibold text-gray-900 mt-6 mb-2">4. Base Légale</h3>
-              <p>Exécution du contrat (CGU), obligations légales, intérêt légitime.</p>
+              <h3 className="text-lg font-semibold text-gray-900 mt-6 mb-2">4. Sous-traitants & Transferts</h3>
+              <p>Les données sont hébergées par <strong>Vercel Inc.</strong> (frontend, États-Unis) et <strong>Render Services, Inc.</strong> (backend et base de données, États-Unis), encadrés par des clauses contractuelles types (CCT) conformes au RGPD. L'autocomplétion des communes interroge <strong>geo.api.gouv.fr</strong> (France). Aucune donnée n'est revendue à des tiers.</p>
 
-              <h3 className="text-lg font-semibold text-gray-900 mt-6 mb-2">5. Destinataires</h3>
-              <p>Équipe interne et sous-traitants techniques (hébergement). Pas de revente de données.</p>
+              <h3 className="text-lg font-semibold text-gray-900 mt-6 mb-2">5. Durées de Conservation</h3>
+              <ul className="list-disc pl-5 space-y-1">
+                <li><strong>Compte et annonces :</strong> durée d'activité du compte, puis suppression ou anonymisation sous 30 jours après clôture (ou 3 ans d'inactivité).</li>
+                <li><strong>Alertes de recherche :</strong> 12 mois maximum ou jusqu'à désinscription.</li>
+                <li><strong>Logs techniques et modération :</strong> 12 mois maximum à des fins de sécurité et preuve.</li>
+              </ul>
 
-              <h3 className="text-lg font-semibold text-gray-900 mt-6 mb-2">6. Conservation</h3>
-              <p>Durée d'activité du compte. Suppression/anonymisation à la clôture (sauf obligations légales).</p>
+              <h3 className="text-lg font-semibold text-gray-900 mt-6 mb-2">6. Cookies & Consentement</h3>
+              <p>Les cookies strictement nécessaires assurent l'authentification et les préférences locales. Tout cookie de mesure d'audience n'est activé qu'après votre consentement explicite via le bandeau cookies, modifiable à tout moment.</p>
 
               <h3 className="text-lg font-semibold text-gray-900 mt-6 mb-2">7. Vos Droits</h3>
-              <p>Accès, rectification, effacement, limitation, portabilité, opposition. Contact : <a href="mailto:contact@tidjob.com" className="text-teal-600 hover:underline">contact@tidjob.com</a>.</p>
-
-              <h3 className="text-lg font-semibold text-gray-900 mt-6 mb-2">8. Sécurité</h3>
-              <p>Mesures techniques (HTTPS, hachage) pour protéger vos données.</p>
+              <p>Accès, rectification, effacement, limitation, portabilité et opposition en écrivant à <a href="mailto:contact@tidjob.com" className="text-teal-600 hover:underline">contact@tidjob.com</a>. Vous disposez également du droit d'introduire une réclamation auprès de la CNIL (www.cnil.fr).</p>
             </div>
           </section>
 

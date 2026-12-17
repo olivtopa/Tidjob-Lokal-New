@@ -259,3 +259,56 @@ exports.deleteRequest = async (req, res) => {
         res.status(500).json({ message: 'Error deleting request' });
     }
 };
+
+exports.getReports = async (req, res) => {
+    try {
+        const { Report } = require('../models');
+        const reports = await Report.findAll({
+            order: [['createdAt', 'DESC']]
+        });
+        res.json(reports);
+    } catch (error) {
+        console.error('Error fetching reports:', error);
+        res.status(500).json({ message: 'Error fetching reports' });
+    }
+};
+
+exports.updateReport = async (req, res) => {
+    try {
+        const { Report } = require('../models');
+        const report = await Report.findByPk(req.params.id);
+        if (!report) {
+            return res.status(404).json({ message: 'Report not found' });
+        }
+        const { status, resolutionNote } = req.body;
+        if (['pending', 'resolved', 'dismissed'].includes(status)) {
+            report.status = status;
+        }
+        if (resolutionNote !== undefined) {
+            report.resolutionNote = resolutionNote;
+        }
+        await report.save();
+        res.json(report);
+    } catch (error) {
+        console.error('Error updating report:', error);
+        res.status(500).json({ message: 'Error updating report' });
+    }
+};
+
+exports.toggleSuspendUser = async (req, res) => {
+    try {
+        const user = await User.findByPk(req.params.id);
+        if (!user) {
+            return res.status(404).json({ message: 'User not found' });
+        }
+        if (user.role === 'admin') {
+            return res.status(400).json({ message: 'Cannot suspend an admin account' });
+        }
+        user.isSuspended = !user.isSuspended;
+        await user.save();
+        res.json({ id: user.id, isSuspended: user.isSuspended });
+    } catch (error) {
+        console.error('Error toggling suspension:', error);
+        res.status(500).json({ message: 'Error toggling user suspension' });
+    }
+};

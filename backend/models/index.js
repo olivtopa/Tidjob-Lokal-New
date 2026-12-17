@@ -7,6 +7,8 @@ const Conversation = require('./Conversation');
 const Message = require('./Message');
 const Subscription = require('./Subscription');
 const SearchAlert = require('./SearchAlert');
+const Review = require('./Review');
+const Report = require('./Report');
 
 const LoginLog = require('./LoginLog');
 
@@ -44,6 +46,13 @@ Message.belongsTo(User, { as: 'sender', foreignKey: 'senderId' });
 User.hasMany(Subscription, { as: 'subscriptions', foreignKey: 'userId' });
 Subscription.belongsTo(User, { as: 'user', foreignKey: 'userId' });
 
+// Review relationships
+User.hasMany(Review, { as: 'receivedReviews', foreignKey: 'providerId' });
+User.hasMany(Review, { as: 'authoredReviews', foreignKey: 'authorId' });
+Review.belongsTo(User, { as: 'provider', foreignKey: 'providerId' });
+Review.belongsTo(User, { as: 'author', foreignKey: 'authorId' });
+Review.belongsTo(Service, { as: 'service', foreignKey: 'serviceId' });
+
 const db = {
   sequelize,
   User,
@@ -53,6 +62,8 @@ const db = {
   Message,
   Subscription,
   SearchAlert,
+  Review,
+  Report,
   LoginLog
 };
 

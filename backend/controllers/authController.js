@@ -78,6 +78,11 @@ const login = async (req, res) => {
     if (!user || !(await user.validPassword(password))) {
       return res.status(401).json({ error: 'Invalid email or password' });
     }
+    if (user.isSuspended) {
+      return res.status(403).json({
+        error: 'Votre compte a été suspendu suite à une décision de modération. Contactez contact@tidjob.com.'
+      });
+    }
 
     // Extended expiration to 30 days
     const token = jwt.sign({ id: user.id, role: user.role }, process.env.JWT_SECRET, {

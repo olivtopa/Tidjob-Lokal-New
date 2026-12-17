@@ -24,6 +24,9 @@ import HelpCenterScreen from './screens/HelpCenterScreen';
 import ProviderServicesScreen from './screens/ProviderServicesScreen';
 import ProviderHomeScreen from './screens/ProviderHomeScreen';
 import DashboardScreen from './screens/DashboardScreen';
+import ProviderProfileScreen from './screens/ProviderProfileScreen';
+import TrustSafetyScreen from './screens/TrustSafetyScreen';
+import CookieBanner from './components/CookieBanner';
 
 import { API_BASE_URL } from './constants';
 import AuthModal from './components/AuthModal';
@@ -45,6 +48,7 @@ const App: React.FC = () => {
 
   const [currentScreen, setCurrentScreen] = useState<Screen>(initialRoute.screen);
   const [pendingServiceId, setPendingServiceId] = useState<string | null>(initialRoute.serviceId || null);
+  const [selectedProviderId, setSelectedProviderId] = useState<string | null>(initialRoute.providerId || null);
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [selectedService, setSelectedService] = useState<Service | null>(null);
   const [conversations, setConversations] = useState<Conversation[]>([]);
@@ -72,7 +76,7 @@ const App: React.FC = () => {
   const navigateTo = useCallback((
     screen: Screen,
     addToHistory = true,
-    routeOptions?: { serviceId?: string; serviceTitle?: string; category?: string; city?: string }
+    routeOptions?: { serviceId?: string; serviceTitle?: string; category?: string; city?: string; providerId?: string }
   ) => {
     console.log('App: navigateTo called with screen:', screen);
     setError(null);
@@ -94,6 +98,7 @@ const App: React.FC = () => {
           serviceTitle: routeOptions?.serviceTitle,
           category: routeOptions?.category,
           city: routeOptions?.city,
+          providerId: routeOptions?.providerId,
         },
         '',
         path
@@ -113,6 +118,11 @@ const App: React.FC = () => {
       const targetScreen = event.state?.screen !== undefined ? event.state.screen : parsed.screen;
       const targetServiceId = event.state?.serviceId || parsed.serviceId;
       const targetCategory = event.state?.category || parsed.category;
+      const targetProviderId = event.state?.providerId || parsed.providerId;
+
+      if (targetProviderId) {
+        setSelectedProviderId(targetProviderId);
+      }
 
       if (targetCategory) {
         setSelectedCategory(targetCategory);
@@ -606,6 +616,11 @@ const App: React.FC = () => {
     navigateTo(Screen.ServiceDetail, true, { serviceId: service.id, serviceTitle: service.title });
   }, [navigateTo]);
 
+  const handleSelectProvider = useCallback((providerId: string) => {
+    setSelectedProviderId(providerId);
+    navigateTo(Screen.ProviderProfile, true, { providerId });
+  }, [navigateTo]);
+
   const handleSelectConversation = useCallback(async (conversation: Conversation) => {
     setSelectedConversation(conversation);
     // Fetch latest messages for the selected conversation
@@ -819,6 +834,7 @@ const App: React.FC = () => {
             service={selectedService}
             navigateTo={navigateTo}
             onStartConversation={handleStartConversation}
+            onSelectProvider={handleSelectProvider}
             user={currentUser}
             filterLocation={filterLocation}
           />
@@ -869,6 +885,22 @@ const App: React.FC = () => {
         return <ServiceHistoryScreen user={currentUser} serviceRequests={serviceRequests} navigateTo={navigateTo} />;
       case Screen.HelpCenter:
         return <HelpCenterScreen navigateTo={navigateTo} user={currentUser} />;
+      case Screen.TrustSafety:
+        return <TrustSafetyScreen navigateTo={navigateTo} user={currentUser} />;
+      case Screen.ProviderProfile:
+        if (!selectedProviderId) {
+          navigateTo(Screen.Find);
+          return null;
+        }
+        return (
+          <ProviderProfileScreen
+            providerId={selectedProviderId}
+            user={currentUser}
+            navigateTo={navigateTo}
+            onSelectService={handleSelectService}
+            onRequestAuth={(mode) => requestAuthWithIntent(mode, Screen.ProviderProfile)}
+          />
+        );
       case Screen.ProviderServices:
         if (!currentUser) { navigateTo(Screen.Find); setAuthModal('login'); return null; }
         return <ProviderServicesScreen user={currentUser} navigateTo={navigateTo} onSelectService={handleSelectService} />;
@@ -989,6 +1021,8 @@ const App: React.FC = () => {
         isLoading={isLoading}
         appNavigateTo={navigateTo}
       />
+
+      <CookieBanner navigateTo={navigateTo} />
     </div>
   );
 };

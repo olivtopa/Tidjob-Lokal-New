@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Screen } from '../types';
 import { API_BASE_URL } from '../constants';
+import ModerationQueuePanel from '../components/ModerationQueuePanel';
 
 // --- Interfaces ---
 interface DashboardStats {
@@ -1087,6 +1088,7 @@ const DashboardScreen: React.FC<DashboardScreenProps> = ({ navigateTo, onLogout 
                                 </div>
                             </div>
                         </div>
+                        <ModerationQueuePanel />
                     </section>
                 </main>
             </div>

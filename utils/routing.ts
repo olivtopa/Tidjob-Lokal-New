@@ -23,7 +23,7 @@ export function getServicePath(service: Pick<Service, 'id' | 'title'>): string {
  */
 export function getPathForScreen(
   screen: Screen,
-  options?: { serviceId?: string; serviceTitle?: string; category?: string; city?: string }
+  options?: { serviceId?: string; serviceTitle?: string; category?: string; city?: string; providerId?: string }
 ): string {
   switch (screen) {
     case Screen.Landing:
@@ -67,6 +67,10 @@ export function getPathForScreen(
       return '/mes-services';
     case Screen.HelpCenter:
       return '/aide';
+    case Screen.TrustSafety:
+      return '/confiance';
+    case Screen.ProviderProfile:
+      return options?.providerId ? `/prestataires/${encodeURIComponent(options.providerId)}` : '/offres';
     case Screen.Legal:
       return '/mentions-legales';
     case Screen.ForgotPassword:
@@ -75,6 +79,10 @@ export function getPathForScreen(
       return `/reset-password${window.location.search || ''}`;
     case Screen.Dashboard:
       return '/admin';
+    case Screen.TrustSafety:
+      return "Découvrez nos règles de confiance, sécurité, paiement direct, modération et conseils pour les catégories sensibles sur Tidjob Lokal.";
+    case Screen.ProviderProfile:
+      return "Consultez le profil public, les vérifications, les annonces et les avis clients de ce prestataire sur Tidjob Lokal.";
     default:
       return '/';
   }
@@ -123,7 +131,13 @@ export function parseLocationPath(pathname: string, search = ''): ParsedRoute {
   }
   if (cleanPath.startsWith('/prestataires/')) {
     const providerId = decodeURIComponent(cleanPath.slice('/prestataires/'.length));
-    return { screen: Screen.Find, providerId };
+    if (providerId) {
+      return { screen: Screen.ProviderProfile, providerId };
+    }
+    return { screen: Screen.Find };
+  }
+  if (cleanPath === '/confiance') {
+    return { screen: Screen.TrustSafety };
   }
   if (cleanPath === '/proposer') {
     return { screen: Screen.Offer };
@@ -207,11 +221,19 @@ export function getTitleForScreen(
       return `Mon profil — ${base}`;
     case Screen.HelpCenter:
       return `Centre d'aide & FAQ — ${base}`;
+    case Screen.TrustSafety:
+      return `Confiance & sécurité — ${base}`;
+    case Screen.ProviderProfile:
+      return `Profil prestataire — ${base}`;
     case Screen.Legal:
       return `Mentions légales, CGU & Confidentialité — ${base}`;
     case Screen.ForgotPassword:
     case Screen.ResetPassword:
       return `Réinitialisation du mot de passe — ${base}`;
+    case Screen.TrustSafety:
+      return "Découvrez nos règles de confiance, sécurité, paiement direct, modération et conseils pour les catégories sensibles sur Tidjob Lokal.";
+    case Screen.ProviderProfile:
+      return "Consultez le profil public, les vérifications, les annonces et les avis clients de ce prestataire sur Tidjob Lokal.";
     default:
       return base;
   }
@@ -247,6 +269,10 @@ export function getDescriptionForScreen(
       return "Proposez vos services gratuitement sur Tidjob Lokal : ménage, bricolage, jardinage, cours, beauté. Sans commission.";
     case Screen.RequestService:
       return "Publiez gratuitement votre demande de service sur Tidjob Lokal et recevez des propositions de prestataires locaux.";
+    case Screen.TrustSafety:
+      return "Découvrez nos règles de confiance, sécurité, paiement direct, modération et conseils pour les catégories sensibles sur Tidjob Lokal.";
+    case Screen.ProviderProfile:
+      return "Consultez le profil public, les vérifications, les annonces et les avis clients de ce prestataire sur Tidjob Lokal.";
     default:
       return "Trouvez de l'aide ou proposez vos services entre particuliers près de chez vous : ménage, bricolage, jardinage, cours, beauté. Inscription gratuite et sans commission.";
   }

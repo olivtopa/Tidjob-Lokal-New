@@ -14,6 +14,8 @@ const messageRoutes = require('./routes/messageRoutes');
 const supportRoutes = require('./routes/supportRoutes');
 const adminRoutes = require('./routes/adminRoutes');
 const alertRoutes = require('./routes/alertRoutes');
+const reviewRoutes = require('./routes/reviewRoutes');
+const reportRoutes = require('./routes/reportRoutes');
 
 // CORS Configuration
 const allowedOrigins = [
@@ -60,6 +62,8 @@ app.use('/api/messages', messageRoutes);
 app.use('/api/support', supportRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/alerts', alertRoutes);
+app.use('/api/reviews', reviewRoutes);
+app.use('/api/reports', reportRoutes);
 
 // Dynamic sitemap.xml for SEO
 app.get('/api/sitemap.xml', async (req, res) => {
@@ -74,7 +78,7 @@ app.get('/api/sitemap.xml', async (req, res) => {
         .replace(/^-+|-+$/g, '')
         .slice(0, 60);
 
-    const staticPaths = ['/', '/offres', '/demandes', '/proposer', '/demander', '/aide', '/mentions-legales'];
+    const staticPaths = ['/', '/offres', '/demandes', '/proposer', '/demander', '/aide', '/confiance', '/mentions-legales'];
     const services = await db.Service.findAll({ attributes: ['id', 'title', 'updatedAt'], order: [['updatedAt', 'DESC']], limit: 500 });
 
     const urls = [

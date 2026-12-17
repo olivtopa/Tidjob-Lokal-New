@@ -8,6 +8,7 @@ interface ServiceDetailScreenProps {
   service: Service;
   navigateTo: (screen: Screen) => void;
   onStartConversation: (service: Service, initialMessage: string) => void;
+  onSelectProvider?: (providerId: string) => void;
   user?: User | null;
   filterLocation?: LocationFilter | null;
 }
@@ -16,6 +17,7 @@ const ServiceDetailScreen: React.FC<ServiceDetailScreenProps> = ({
   service,
   navigateTo,
   onStartConversation,
+  onSelectProvider,
   user,
   filterLocation,
 }) => {
@@ -77,13 +79,16 @@ const ServiceDetailScreen: React.FC<ServiceDetailScreenProps> = ({
     if (!reportReason.trim()) return;
     setReportStatus('sending');
     try {
-      const res = await fetch(`${API_BASE_URL}/support/contact`, {
+      const res = await fetch(`${API_BASE_URL}/reports`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          name: user?.name || 'Visiteur (signalement)',
-          email: user?.email || 'signalement@tidjob.com',
-          message: `[SIGNALEMENT ANNONCE #${service.id} — ${title}]\nURL : ${canonicalUrl}\nMotif : ${reportReason.trim()}`,
+          targetType: 'service',
+          targetId: String(service.id),
+          targetTitle: title,
+          reason: reportReason.trim(),
+          reporterEmail: user?.email,
+          reporterId: user?.id,
         }),
       });
       if (!res.ok) throw new Error('Erreur');
@@ -186,7 +191,11 @@ const ServiceDetailScreen: React.FC<ServiceDetailScreenProps> = ({
         <div className="my-6 border-t border-gray-200"></div>
 
         <h2 className="text-xl font-bold text-gray-800 mb-3">Proposé par</h2>
-        <div className="flex items-center p-3 bg-white rounded-xl shadow-md space-x-4">
+        <button
+          type="button"
+          onClick={() => onSelectProvider && onSelectProvider(String(provider.id))}
+          className="w-full text-left flex items-center p-3 bg-white rounded-xl shadow-md hover:shadow-lg hover:border-teal-200 border border-transparent transition space-x-4"
+        >
           <img className="w-16 h-16 rounded-full object-cover" src={provider.avatarUrl} alt={provider.name} />
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
@@ -213,8 +222,9 @@ const ServiceDetailScreen: React.FC<ServiceDetailScreenProps> = ({
                 </span>
               )}
             </div>
+            <p className="text-xs text-teal-600 font-semibold mt-1">Voir le profil complet & les avis →</p>
           </div>
-        </div>
+        </button>
 
         <div className="my-6 border-t border-gray-200"></div>
 
